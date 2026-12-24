@@ -114,7 +114,7 @@ public class RenderTest {
         state.defaultCopy = 0;
         state.effectsMask = Effects.ALL;
         state.ownKey = false;
-        state.version = arabic ? "الإصدار 1.2.0" : "Version 1.2.0";
+        state.version = Strings.of(arabic).format("settings.version", BuildConfig.VERSION_NAME);
         state.history.add(new String[]{"sample-5s.mp4", LINK, "9:41"});
         state.history.add(new String[]{"interview-cut.mov", LINK, "8:12"});
         screen.bind(Strings.of(arabic), state);

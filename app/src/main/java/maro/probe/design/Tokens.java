@@ -60,7 +60,9 @@ public final class Tokens {
     private Tokens(boolean dark, int accent) {
         this.dark = dark;
         this.accent = accent;
-        this.primary = shift(accent, dark, 0.88f, 0.82f);
+        // One accent, one fill, in both themes. Deriving a separate fill per theme gave the light
+        // theme a dark green button and the dark theme a bright teal one: two brands, not one.
+        this.primary = accent;
         this.accentText = readableOn(primary);
 
         if (dark) {

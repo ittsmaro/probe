@@ -39,6 +39,32 @@ public class CoreTest {
         return null;
     }
 
+    /** The settings screen prints BuildConfig.VERSION_NAME; this keeps it equal to the build file. */
+    @Test
+    public void theVersionMatchesTheBuildFile() {
+        String gradle = null;
+        for (java.io.File candidate : new java.io.File[]{
+                new java.io.File("build.gradle.kts"),
+                new java.io.File("app/build.gradle.kts")}) {
+            if (candidate.exists()) {
+                try {
+                    gradle = new String(java.nio.file.Files.readAllBytes(candidate.toPath()),
+                            StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    gradle = null;
+                }
+                if (gradle != null) {
+                    break;
+                }
+            }
+        }
+        assertTrue("build.gradle.kts not found", gradle != null);
+        java.util.regex.Matcher matcher =
+                java.util.regex.Pattern.compile("versionName\\s*=\\s*\"([^\"]+)\"").matcher(gradle);
+        assertTrue("no versionName in build.gradle.kts", matcher.find());
+        assertEquals(matcher.group(1), maro.probe.BuildConfig.VERSION_NAME);
+    }
+
     // ---------------------------------------------------------------- parser
 
     @Test

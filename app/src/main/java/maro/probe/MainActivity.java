@@ -630,11 +630,8 @@ public final class MainActivity extends Activity {
     }
 
     private String versionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Exception e) {
-            return "1.2.0";
-        }
+        // The build's own value: a literal here is how the settings screen said 1.2.0 on a 1.3.0 APK.
+        return BuildConfig.VERSION_NAME;
     }
 
     @Override
