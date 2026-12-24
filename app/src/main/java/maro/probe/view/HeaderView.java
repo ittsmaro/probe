@@ -61,11 +61,13 @@ public final class HeaderView extends View {
 
     public void setTitle(String title) {
         this.title = title == null ? "Probe" : title;
+        setContentDescription(this.title + " " + subtitle);
         invalidate();
     }
 
     public void setSubtitle(String subtitle) {
         this.subtitle = subtitle == null ? "" : subtitle;
+        setContentDescription(title + " " + this.subtitle);
         invalidate();
     }
 

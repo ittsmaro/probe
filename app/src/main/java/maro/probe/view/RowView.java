@@ -88,6 +88,7 @@ public final class RowView extends View {
         }
         this.label = nextLabel;
         this.value = nextValue;
+        setContentDescription(nextValue.isEmpty() ? nextLabel : nextLabel + ", " + nextValue);
         rebuild();
         invalidate();
     }

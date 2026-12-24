@@ -59,6 +59,7 @@ public final class ProbeButton extends View {
 
     public void setLabel(String label) {
         this.label = label == null ? "" : label;
+        setContentDescription(this.label);
         textWidth = textPaint.measureText(this.label);
         requestLayout();
         invalidate();
