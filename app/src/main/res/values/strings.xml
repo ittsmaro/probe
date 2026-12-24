@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Probe</string>
+    <string name="hint_url">https://…/video.mp4</string>
+    <string name="hint_key">••••••••••••</string>
+</resources>

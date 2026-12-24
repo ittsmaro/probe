@@ -1,0 +1,3 @@
+# Copy to probe.properties (git-ignored) and fill in your own Shotstack key.
+# The release APK bakes this value in; the source tree never contains it.
+shotstack.api.key=PASTE_YOUR_SHOTSTACK_KEY_HERE

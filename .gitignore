@@ -1,0 +1,25 @@
+# Build output
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local machine config
+local.properties
+probe.properties
+*.properties.local
+
+# Signing material - never in the repository
+*.jks
+*.keystore
+keystore.properties
+probe-signing/
+
+# IDE
+.idea/
+*.iml
+.DS_Store

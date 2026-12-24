@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_marginTop="@dimen/gap_xl">
+
+    <TextView
+        android:id="@+id/section_number"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        style="@style/Text.Number" />
+
+    <TextView
+        android:id="@+id/section_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap_xs"
+        style="@style/Text.Section" />
+
+    <TextView
+        android:id="@+id/section_note"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        style="@style/Text.Link" />
+
+    <LinearLayout
+        android:id="@+id/section_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap_s"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/section_more"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch"
+        android:gravity="center_vertical"
+        android:background="?android:attr/selectableItemBackground"
+        android:textColor="@color/accent"
+        android:fontFamily="@font/plex_medium"
+        android:textSize="12sp" />
+</LinearLayout>

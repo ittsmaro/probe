@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F5F6F3</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_alt">#EFF1ED</color>
+    <color name="text">#121614</color>
+    <color name="text_muted">#5B6560</color>
+    <color name="hairline">#E2E5DF</color>
+    <color name="accent">#0E6F5C</color>
+    <color name="accent_text">#FFFFFF</color>
+    <color name="accent_soft">#D6EFE8</color>
+    <color name="error">#B3261E</color>
+    <color name="error_bg">#F7DDDA</color>
+    <color name="absent">#A6ADA9</color>
+    <color name="chip">#EFF1ED</color>
+    <color name="window_bg">#F5F6F3</color>
+    <color name="ic_launcher_background">#0B0D10</color>
+</resources>
