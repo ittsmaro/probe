@@ -87,6 +87,11 @@ public final class SettingsScreen extends ScrollView {
 
     /** Builds the rows once the strings and the stored state are known. */
     public void bind(Strings strings, Prefs prefs, String version, boolean ownKey) {
+        bind(strings, prefs.effectsMask(), prefs.isArabic(), version, ownKey);
+    }
+
+    /** The same rows from plain values, so the screen can be rendered without a preferences store. */
+    public void bind(Strings strings, int effectsMask, boolean arabic, String version, boolean ownKey) {
         this.strings = strings;
         header.setTitle(strings.get("settings.title"));
         header.setSubtitle(version);
@@ -94,8 +99,7 @@ public final class SettingsScreen extends ScrollView {
         column.removeViews(1, Math.max(0, column.getChildCount() - 1));
         rows.clear();
 
-        addRow(strings.get("settings.language"), strings.get("settings.language").isEmpty() ? ""
-                : (prefs.isArabic() ? "العربية" : "English"), () -> {
+        addRow(strings.get("settings.language"), arabic ? "العربية" : "English", () -> {
             if (listener != null) {
                 listener.onLanguage();
             }
@@ -108,7 +112,7 @@ public final class SettingsScreen extends ScrollView {
                     }
                 });
 
-        Effects current = new Effects(prefs.effectsMask());
+        Effects current = new Effects(effectsMask);
         addRow(strings.get("settings.preset"), presetName(current.matchingPreset()), () -> {
             if (listener != null) {
                 listener.onPreset();
