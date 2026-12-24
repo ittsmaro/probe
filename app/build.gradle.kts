@@ -26,8 +26,8 @@ android {
         applicationId = "maro.probe"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
         buildConfigField("String", "SHOTSTACK_KEY", "\"$shotstackKey\"")
     }
 
@@ -67,4 +67,8 @@ dependencies {
     // No runtime libraries: framework views, framework org.json, framework keystore.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // Robolectric starts the real activity on the JVM: the crash this catches is the one that stops
+    // the app before any screen is drawn.
+    testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("androidx.test:core:1.5.0")
 }

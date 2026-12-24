@@ -103,9 +103,7 @@ public final class MainActivity extends Activity {
         idle.setTokens(tokens);
         idle.setRtl(prefs.isArabic());
         idle.setStrings(strings);
-        // Listeners are attached in one place, after all four screens exist.
-        root.addView(idle, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Screens.build adds all four to the root; adding them here as well was the startup crash.
 
         resultLayer = new maro.probe.view.ResultLayer(this);
         resultLayer.setTokens(tokens);
@@ -138,8 +136,7 @@ public final class MainActivity extends Activity {
                 showIdle();
             }
         });
-        root.addView(resultLayer, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
 
         settings = new SettingsScreen(this);
         settings.setTokens(tokens);
@@ -150,8 +147,7 @@ public final class MainActivity extends Activity {
         sheet.setRtl(prefs.isArabic());
         sheet.setVisibility(View.GONE);
         sheet.setListener(() -> sheet.setVisibility(View.GONE));
-        root.addView(sheet, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
 
         screens = maro.probe.view.Screens.build(root, idle, resultLayer, settings, sheet);
         maro.probe.view.UiWiring.bind(screens, idle, resultLayer, settings, sheet,
