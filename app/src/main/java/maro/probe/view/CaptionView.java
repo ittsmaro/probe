@@ -42,6 +42,8 @@ public final class CaptionView extends View {
     public void setContent(String fileName, String linkText) {
         this.fileName = fileName == null ? "" : fileName;
         this.linkText = linkText == null ? "" : linkText;
+        // Drawn text is invisible to a screen reader and to uiautomator; the description carries it.
+        setContentDescription((this.fileName + " " + this.linkText).trim());
         requestLayout();
         invalidate();
     }

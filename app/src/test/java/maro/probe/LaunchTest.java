@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config;
 
 import maro.probe.view.IdleScreen;
 import maro.probe.view.ResultLayer;
+import maro.probe.view.RowView;
 import maro.probe.view.SettingsScreen;
 import maro.probe.view.SheetView;
 
@@ -78,6 +79,16 @@ public class LaunchTest {
                 assertNotNull(settings);
                 idle.header().performClick();
                 assertTrue("settings did not open", settings.getVisibility() == View.VISIBLE);
+                // Visibility alone is not proof: the empty screen shipped once with the gear
+                // flipping visibility without the screen ever being filled.
+                assertTrue("settings opened without a title", settings.title().length() > 0);
+                assertTrue("settings opened with no rows: " + settings.rows().size(),
+                        settings.rows().size() >= 6);
+                for (RowView row : settings.rows()) {
+                    assertTrue("a settings row has no content description",
+                            row.getContentDescription() != null
+                                    && row.getContentDescription().length() > 0);
+                }
                 settings.glassBar().header().performClick();
                 assertTrue("idle did not come back", idle.getVisibility() == View.VISIBLE);
             });
@@ -150,6 +161,10 @@ public class LaunchTest {
                 SettingsScreen settings = (SettingsScreen) find(content, SettingsScreen.class);
                 assertTrue("settings did not open in Arabic dark",
                         settings.getVisibility() == View.VISIBLE);
+                assertTrue("settings opened in Arabic dark with no rows",
+                        settings.rows().size() >= 6);
+                assertTrue("settings title is not Arabic: " + settings.title(),
+                        settings.title().matches(".*[\u0600-\u06FF].*"));
             });
         }
         prefs.edit().clear().apply();

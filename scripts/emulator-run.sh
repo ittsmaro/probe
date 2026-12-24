@@ -36,7 +36,9 @@ fi
 shot() { adb shell screencap -p "/sdcard/$1.png" >/dev/null 2>&1; adb pull "/sdcard/$1.png" "$OUT/" >/dev/null 2>&1 || true; }
 dump() { adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1; adb pull "/sdcard/$1.xml" "$OUT/" >/dev/null 2>&1 || true; }
 
-# Prints "x y" for the centre of the first node whose text or content description contains $1.
+# Prints "x y" for the centre of the first node whose content description contains $1, then the
+# first whose text does. The app draws its labels on a canvas, so the content description is the
+# only label uiautomator can see for most controls.
 point_for() {
   python3 - "$1" "$OUT/tap.xml" <<'PY'
 import re, sys
@@ -45,16 +47,23 @@ try:
     xml = open(sys.argv[2], encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(1)
-for node in re.findall(r'<node[^>]*>', xml):
-    text = re.search(r'text="([^"]*)"', node)
-    desc = re.search(r'content-desc="([^"]*)"', node)
-    label = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).strip()
-    if want.lower() in label.lower():
-        bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
-        if bounds:
-            x1, y1, x2, y2 = map(int, bounds.groups())
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            sys.exit(0)
+def bounds_of(node):
+    bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    return tuple(map(int, bounds.groups())) if bounds else None
+
+def field(node, name):
+    hit = re.search(name + r'="([^"]*)"', node)
+    return hit.group(1) if hit else ''
+
+nodes = re.findall(r'<node[^>]*>', xml)
+for want_field in ('content-desc', 'text'):
+    for node in nodes:
+        if want.lower() in field(node, want_field).lower():
+            box = bounds_of(node)
+            if box:
+                x1, y1, x2, y2 = box
+                print((x1 + x2) // 2, (y1 + y2) // 2)
+                sys.exit(0)
 sys.exit(1)
 PY
 }
@@ -122,10 +131,20 @@ if tap_gear; then
   sleep 1
   shot 02-settings
   dump 02-settings
-  if grep -qi "language\|اللغة" "$OUT/02-settings.xml" 2>/dev/null; then
-    log "settings opened"
+  # Visibility is not enough: the screen shipped once with an empty body because it was shown
+  # without being bound. A bound screen carries at least six labelled rows.
+  LABELLED=$(python3 - "$OUT/02-settings.xml" <<'K7RD'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+print(sum(1 for n in re.findall(r'<node[^>]*>', xml)
+          if (re.search(r'content-desc="([^"]*)"', n) or [None, ''])[1].strip()))
+K7RD
+)
+  log "settings nodes with a label: $LABELLED"
+  if grep -qi "language\|اللغة" "$OUT/02-settings.xml" 2>/dev/null && [ "${LABELLED:-0}" -ge 6 ]; then
+    log "settings opened and filled"
   else
-    fail "the gear did not open settings"
+    fail "the gear opened an empty settings screen (labelled nodes: ${LABELLED:-0})"
   fi
   adb shell input keyevent 4
   sleep 2

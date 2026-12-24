@@ -154,6 +154,15 @@ public final class SettingsScreen extends FrameLayout {
         return bar;
     }
 
+    /** The rows as last bound. Empty means the screen was shown without being filled. */
+    public String title() {
+        return bar.header().titleText();
+    }
+
+    public java.util.List<RowView> rows() {
+        return new ArrayList<>(rows);
+    }
+
     public void setListener(Listener listener) {
         this.listener = listener;
     }

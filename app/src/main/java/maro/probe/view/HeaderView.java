@@ -92,6 +92,11 @@ public final class HeaderView extends View {
     }
 
     /** Where the control takes touches: the test taps this, and a screen reader can use it too. */
+    /** The title as currently drawn. */
+    public String titleText() {
+        return title;
+    }
+
     public RectF touchBounds() {
         refreshTouch();
         return new RectF(touch);

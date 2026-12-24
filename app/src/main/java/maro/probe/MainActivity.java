@@ -153,6 +153,21 @@ public final class MainActivity extends Activity {
         maro.probe.view.UiWiring.bind(screens, idle, resultLayer, settings, sheet,
                 new maro.probe.view.UiWiring.Actions() {
                     @Override
+                    public void onOpenSettings() {
+                        showSettings();
+                    }
+
+                    @Override
+                    public void onCloseSettings() {
+                        showIdle();
+                    }
+
+                    @Override
+                    public void onCloseResult() {
+                        showIdle();
+                    }
+
+                    @Override
                     public void onInspect() {
                         probe();
                     }

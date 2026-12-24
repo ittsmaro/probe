@@ -53,6 +53,25 @@ public class WiringTest {
     /** Records what the wiring asked for. */
     private static final class Recorder implements UiWiring.Actions {
         final List<String> calls = new ArrayList<>();
+        Screens screens;
+
+        @Override
+        public void onOpenSettings() {
+            calls.add("openSettings");
+            screens.showSettings();
+        }
+
+        @Override
+        public void onCloseSettings() {
+            calls.add("closeSettings");
+            screens.showIdle();
+        }
+
+        @Override
+        public void onCloseResult() {
+            calls.add("closeResult");
+            screens.showIdle();
+        }
 
         @Override
         public void onInspect() {
@@ -129,6 +148,7 @@ public class WiringTest {
         sheet.setContent("title", "body");
         screens = Screens.build(root, idle, result, settings, sheet);
         recorder = new Recorder();
+        recorder.screens = screens;
         UiWiring.bind(screens, idle, result, settings, sheet, recorder);
         int width = 1080;
         int height = 1920;
@@ -240,7 +260,7 @@ public class WiringTest {
         layoutNow();
         tapInHeader(result.glassBar().header());
         assertTrue("idle did not come back", screens.idleVisible());
-        assertTrue(recorder.calls.contains("back"));
+        assertTrue(recorder.calls.contains("closeResult"));
     }
 
     @Test

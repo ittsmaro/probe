@@ -20,6 +20,16 @@ public final class UiWiring {
     public static final int ROW_CLEAR_HISTORY = 10;
 
     public interface Actions {
+        /**
+         * Opens settings. The activity owns this because opening the screen also means filling it:
+         * flipping the visibility alone gives an empty screen, which is exactly what shipped once.
+         */
+        void onOpenSettings();
+
+        void onCloseSettings();
+
+        void onCloseResult();
+
         void onInspect();
 
         void onPaste();
@@ -39,7 +49,7 @@ public final class UiWiring {
     /** Attaches every listener. Called once by the activity, and by the tests with the same code. */
     public static void bind(Screens screens, IdleScreen idle, ResultLayer result,
                             SettingsScreen settings, SheetView sheet, Actions actions) {
-        idle.header().setOnClickListener(view -> screens.showSettings());
+        idle.header().setOnClickListener(view -> actions.onOpenSettings());
         idle.card().inspectButton().setOnClickListener(view -> actions.onInspect());
         idle.card().pasteButton().setOnClickListener(view -> actions.onPaste());
 
@@ -61,8 +71,7 @@ public final class UiWiring {
 
             @Override
             public void onBack() {
-                screens.showIdle();
-                actions.onBack();
+                actions.onCloseResult();
             }
         });
 
@@ -124,8 +133,7 @@ public final class UiWiring {
 
             @Override
             public void onBack() {
-                screens.showIdle();
-                actions.onBack();
+                actions.onCloseSettings();
             }
         });
 
