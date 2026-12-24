@@ -35,6 +35,7 @@ public final class RowView extends View {
     private float valueWidth;
 
     private Tokens tokens;
+    private boolean rtl;
     private int rowHeight;
     private int padding;
     private int gap;
@@ -48,6 +49,22 @@ public final class RowView extends View {
         rowHeight = Units.dpi(context, Tokens.ROW_HEIGHT_DP);
         padding = Units.dpi(context, Tokens.GRID_DP * 2);
         gap = Units.dpi(context, Tokens.GRID_DP);
+    }
+
+    /** Set from the chosen language, not from the framework's layout direction, so it cannot drift. */
+    public void setRtl(boolean rtl) {
+        if (this.rtl == rtl) {
+            return;
+        }
+        this.rtl = rtl;
+        invalidate();
+    }
+
+    public void setTypeface(android.graphics.Typeface typeface) {
+        labelPaint.setTypeface(typeface);
+        valuePaint.setTypeface(typeface);
+        rebuild();
+        invalidate();
     }
 
     public void setTokens(Tokens tokens) {
@@ -111,7 +128,6 @@ public final class RowView extends View {
         if (tokens == null || labelLayout == null) {
             return;
         }
-        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         float baseline = (getHeight() - labelLayout.getHeight()) / 2f + labelLayout.getLineBaseline(0);
 
         float labelX = rtl ? getWidth() - padding - labelWidth : padding;
