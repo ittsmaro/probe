@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -8,7 +9,7 @@ plugins {
 
 // The Shotstack key never lives in the source tree: it comes from the environment or from
 // probe.properties, which is git-ignored. probe.properties.example shows the shape.
-val localProperties = java.util.Properties().apply {
+val localProperties = Properties().apply {
     val file = rootProject.file("probe.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
