@@ -83,6 +83,16 @@ public final class BlurHeaderView extends View {
         });
     }
 
+    /** Sets an already-blurred backdrop; used where the result must be ready before the next draw. */
+    public void setBackdropNow(Bitmap alreadyBlurred) {
+        if (alreadyBlurred == null || alreadyBlurred.isRecycled()) {
+            return;
+        }
+        generation++;
+        blurred = alreadyBlurred;
+        invalidate();
+    }
+
     /** True when the platform can blur live instead of through the bitmap path. */
     public static boolean hasLiveBlur() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;

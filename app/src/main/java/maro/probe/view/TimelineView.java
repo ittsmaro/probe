@@ -42,6 +42,8 @@ public final class TimelineView extends View {
 
     private Tokens tokens;
     private boolean rtl;
+    private float sweep = 1f;
+    private android.animation.ValueAnimator sweepAnimator;
     private double totalSec;
     private Double fps;
     private int axisTop;
@@ -85,6 +87,27 @@ public final class TimelineView extends View {
         rebuild();
         requestLayout();
         invalidate();
+    }
+
+    /** Fills the bars from the start of the file; skipped entirely when autoplay is off. */
+    public void animateIn(boolean enabled) {
+        if (sweepAnimator != null) {
+            sweepAnimator.cancel();
+        }
+        if (!enabled) {
+            sweep = 1f;
+            invalidate();
+            return;
+        }
+        sweep = 0f;
+        sweepAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        sweepAnimator.setDuration(520L);
+        sweepAnimator.setInterpolator(maro.probe.design.Motion.DEFAULT);
+        sweepAnimator.addUpdateListener(value -> {
+            sweep = (float) value.getAnimatedValue();
+            invalidate();
+        });
+        sweepAnimator.start();
     }
 
     private void rebuild() {
@@ -201,7 +224,10 @@ public final class TimelineView extends View {
 
             float[] rect = barRects.get(index);
             float barTop = labelY + Units.dp(getContext(), 8);
-            scratch.set(rect[0], barTop, rect[1], barTop + barHeight);
+            // The sweep is the autoplay effect: the bars fill in from the start of the file, or are
+            // simply there when the switch is off.
+            float swept = rect[0] + (rect[1] - rect[0]) * sweep;
+            scratch.set(Math.min(rect[0], swept), barTop, Math.max(rect[0], swept), barTop + barHeight);
             float radius = barHeight / 2f;
             canvas.drawRoundRect(scratch, radius, radius, bars.get(index).isVideo ? videoPaint : audioPaint);
             y += rowHeight;

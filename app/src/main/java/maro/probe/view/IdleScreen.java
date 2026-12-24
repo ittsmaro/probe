@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import maro.probe.design.Tokens;
@@ -11,60 +12,70 @@ import maro.probe.design.Typefaces;
 import maro.probe.design.Units;
 import maro.probe.text.Strings;
 
-/** The screen before a probe: the header, the link card and the one line that says what to paste. */
-public final class IdleScreen extends LinearLayout {
+/** The screen before a probe: the glass bar, the link card and the one line that says what to paste. */
+public final class IdleScreen extends FrameLayout {
 
-    private final HeaderView header;
+    private final GlassBar bar;
+    private final LinearLayout content;
     private final InputCardView card;
     private final Body body;
 
     public IdleScreen(Context context) {
         super(context);
-        setOrientation(VERTICAL);
-        header = new HeaderView(context);
-        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-
+        content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
         int side = Units.dpi(context, Tokens.GRID_DP * 2.5f);
+        content.setPadding(side, GlassBar.height(context) + Units.dpi(context, Tokens.GRID_DP * 2f),
+                side, side);
+        addView(content, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
         card = new InputCardView(context);
-        LayoutParams cardParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        cardParams.leftMargin = side;
-        cardParams.rightMargin = side;
-        cardParams.topMargin = Units.dpi(context, Tokens.GRID_DP * 2f);
-        addView(card, cardParams);
+        content.addView(card, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         body = new Body(context);
-        LayoutParams bodyParams = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
-        bodyParams.leftMargin = side;
-        bodyParams.rightMargin = side;
-        addView(body, bodyParams);
+        content.addView(body, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        bar = new GlassBar(context);
+        addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, GlassBar.height(context),
+                android.view.Gravity.TOP));
+        bar.watch(content);
+        post(bar::capture);
+    }
+
+    public GlassBar glassBar() {
+        return bar;
     }
 
     public void setTokens(Tokens tokens) {
         setBackgroundColor(tokens.window);
-        header.setTokens(tokens);
+        bar.setTokens(tokens);
         card.setTokens(tokens);
         body.setTokens(tokens);
+        post(bar::capture);
     }
 
     public void setRtl(boolean rtl) {
         setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        header.setRtl(rtl);
+        bar.setRtl(rtl);
         card.setRtl(rtl);
         body.setRtl(rtl);
     }
 
     public void setStrings(Strings strings) {
-        header.setSubtitle(strings.get("app.subtitle"));
+        bar.header().setSubtitle(strings.get("app.subtitle"));
         card.setStrings(
                 strings.get("input.label"),
                 strings.get("input.placeholder"),
                 strings.get("action.inspect"),
                 strings.get("action.paste"));
         body.setText(strings.get("idle.title"), strings.get("idle.body"));
+        post(bar::capture);
     }
 
     public HeaderView header() {
-        return header;
+        return bar.header();
     }
 
     public InputCardView card() {
@@ -145,9 +156,7 @@ public final class IdleScreen extends LinearLayout {
             }
             heading.setColor(tokens.text);
             paragraph.setColor(tokens.textSecondary);
-            android.graphics.Paint.Align align = rtl
-                    ? android.graphics.Paint.Align.RIGHT
-                    : android.graphics.Paint.Align.LEFT;
+            Paint.Align align = rtl ? Paint.Align.RIGHT : Paint.Align.LEFT;
             heading.setTextAlign(align);
             paragraph.setTextAlign(align);
             float x = rtl ? getWidth() : 0;

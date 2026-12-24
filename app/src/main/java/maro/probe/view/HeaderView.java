@@ -27,6 +27,7 @@ public final class HeaderView extends View {
     private boolean rtl;
     private boolean pressed;
     private boolean back;
+    private boolean overBlur;
 
     public HeaderView(Context context) {
         super(context);
@@ -48,6 +49,12 @@ public final class HeaderView extends View {
     /** Draws a back chevron instead of the settings control, on the trailing side. */
     public void setBackAffordance(boolean back) {
         this.back = back;
+        invalidate();
+    }
+
+    /** Over a blurred backdrop the bar only veils it; with blur off it paints its own surface. */
+    public void setOverBlur(boolean overBlur) {
+        this.overBlur = overBlur;
         invalidate();
     }
 
@@ -99,7 +106,7 @@ public final class HeaderView extends View {
         float textX = rtl ? getWidth() - side() : side();
         mark.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
         subtitlePaint.setTextAlign(mark.getTextAlign());
-        glass.setColor(tokens.header);
+        glass.setColor(overBlur ? (tokens.header & 0x00FFFFFF) | 0x59000000 : tokens.header);
         canvas.drawRect(0, 0, getWidth(), getHeight(), glass);
         divider.setColor(tokens.divider);
         canvas.drawRect(0, getHeight() - Units.dp(getContext(), 1f), getWidth(), getHeight(), divider);

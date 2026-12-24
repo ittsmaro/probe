@@ -57,8 +57,13 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private IdleScreen idle;
     private SettingsScreen settings;
-    private LinearLayout resultLayer;
-    private maro.probe.view.HeaderView resultHeader;
+    private maro.probe.view.ResultLayer resultLayer;
+    private boolean transitionsOn = true;
+    private boolean particlesOn = true;
+    private boolean swipeTracking;
+    private float swipeStartX;
+    private float swipeStartY;
+    private boolean swipeHaptic;
     private CaptionView caption;
     private ResultScreen resultScreen;
     private LinearLayout actionsRow;
@@ -99,45 +104,39 @@ public final class MainActivity extends Activity {
         root.addView(idle, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        resultLayer = new LinearLayout(this);
-        resultLayer.setOrientation(LinearLayout.VERTICAL);
-        resultLayer.setBackgroundColor(tokens.window);
+        resultLayer = new maro.probe.view.ResultLayer(this);
+        resultLayer.setTokens(tokens);
+        resultLayer.setRtl(prefs.isArabic());
         resultLayer.setVisibility(View.GONE);
+        resultLayer.setListener(new maro.probe.view.ResultLayer.Actions() {
+            @Override
+            public void onCopySummary() {
+                if (page != null) {
+                    copy(summary(page));
+                }
+            }
+
+            @Override
+            public void onCopyLink() {
+                if (page != null) {
+                    copy(page.link);
+                }
+            }
+
+            @Override
+            public void onDownloadJson() {
+                if (page != null) {
+                    saveJson(page.rawJson);
+                }
+            }
+
+            @Override
+            public void onBack() {
+                showIdle();
+            }
+        });
         root.addView(resultLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        resultHeader = new maro.probe.view.HeaderView(this);
-        resultHeader.setTokens(tokens);
-        resultHeader.setRtl(prefs.isArabic());
-        resultHeader.setTitle(strings.get("app.subtitle"));
-        resultHeader.setSubtitle("");
-        resultHeader.setBackAffordance(true);
-        resultHeader.setOnClickListener(view -> showIdle());
-        resultLayer.addView(resultHeader, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        int side = Units.dpi(this, Tokens.GRID_DP * 2.5f);
-        caption = new CaptionView(this);
-        caption.setTokens(tokens);
-        caption.setRtl(prefs.isArabic());
-        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        captionParams.leftMargin = side;
-        captionParams.rightMargin = side;
-        captionParams.topMargin = Units.dpi(this, Tokens.GRID_DP * 2);
-        resultLayer.addView(caption, captionParams);
-
-        resultScreen = new ResultScreen(this);
-        resultScreen.setTokens(tokens);
-        resultScreen.setRtl(prefs.isArabic());
-        resultLayer.addView(resultScreen, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        actionsRow = new LinearLayout(this);
-        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionsRow.setPadding(side, Units.dpi(this, Tokens.GRID_DP), side, Units.dpi(this, Tokens.GRID_DP * 2));
-        resultLayer.addView(actionsRow, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         settings = new SettingsScreen(this);
         settings.setTokens(tokens);
@@ -159,6 +158,7 @@ public final class MainActivity extends Activity {
             public void onEffect(int effect) {
                 Effects current = new Effects(prefs.effectsMask());
                 prefs.setEffectsMask(current.toggle(effect));
+                applyEffects();
                 showSettings();
             }
 
@@ -171,6 +171,7 @@ public final class MainActivity extends Activity {
                                 ? Effects.Preset.BATTERY
                                 : Effects.Preset.FULL);
                 prefs.setEffectsMask(Effects.of(next).mask());
+                applyEffects();
                 showSettings();
             }
 
@@ -194,6 +195,74 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
+        applyEffects();
+    }
+
+    /** Reads the effect bitmask and turns the app's behaviour to match it. */
+    private void applyEffects() {
+        maro.probe.design.Effects effects = new maro.probe.design.Effects(prefs.effectsMask());
+        transitionsOn = effects.transitions();
+        particlesOn = effects.particles();
+        idle.glassBar().setBlurEnabled(effects.blur());
+        settings.glassBar().setBlurEnabled(effects.blur());
+        resultLayer.glassBar().setBlurEnabled(effects.blur());
+        idle.glassBar().capture();
+        settings.glassBar().capture();
+        resultLayer.glassBar().capture();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        // The swipe back starts within 24dp of the start edge and commits at 0.4cm, with the haptic
+        // a little before it, so the user feels the screen let go before it does.
+        if (!inSettings && page == null) {
+            return super.dispatchTouchEvent(event);
+        }
+        float edge = Units.dp(this, 24f);
+        switch (event.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                boolean atStart = prefs.isArabic()
+                        ? event.getX() > getWindow().getDecorView().getWidth() - edge
+                        : event.getX() < edge;
+                swipeTracking = atStart;
+                swipeStartX = event.getX();
+                swipeStartY = event.getY();
+                swipeHaptic = false;
+                break;
+            case android.view.MotionEvent.ACTION_MOVE:
+                if (!swipeTracking) {
+                    break;
+                }
+                float dx = event.getX() - swipeStartX;
+                float dy = event.getY() - swipeStartY;
+                float travelled = Math.abs(dx);
+                if (Math.abs(dy) > travelled) {
+                    swipeTracking = false;
+                    break;
+                }
+                if (!swipeHaptic && travelled >= Units.cm(this, 0.32f)) {
+                    getWindow().getDecorView().performHapticFeedback(
+                            android.view.HapticFeedbackConstants.LONG_PRESS);
+                    swipeHaptic = true;
+                }
+                if (travelled >= Units.cm(this, 0.4f)) {
+                    swipeTracking = false;
+                    if (inSettings) {
+                        showIdle();
+                    } else {
+                        showIdle();
+                    }
+                    return true;
+                }
+                break;
+            case android.view.MotionEvent.ACTION_UP:
+            case android.view.MotionEvent.ACTION_CANCEL:
+                swipeTracking = false;
+                break;
+            default:
+                break;
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     private void showIdle() {
@@ -220,41 +289,23 @@ public final class MainActivity extends Activity {
         idle.setVisibility(View.GONE);
         settings.setVisibility(View.GONE);
         resultLayer.setVisibility(View.VISIBLE);
-        caption.setContent(built.fileName, built.link);
-        resultScreen.bind(built, strings);
-        buildActions(built);
-    }
-
-    private void buildActions(Report.Page built) {
-        actionsRow.removeAllViews();
-        actionsRow.setLayoutDirection(prefs.isArabic()
-                ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        String[] labels = {
-                strings.get("action.copySummary"),
-                strings.get("action.copyLink"),
-                strings.get("action.downloadJson"),
-        };
-        for (int index = 0; index < labels.length; index++) {
-            ProbeButton button = new ProbeButton(this);
-            button.setTokens(tokens);
-            button.setRtl(prefs.isArabic());
-            button.setStyle(index == 0 ? ProbeButton.PRIMARY : ProbeButton.GHOST);
-            button.setLabel(labels[index]);
-            final int which = index;
-            button.setOnClickListener(view -> {
-                if (which == 0) {
-                    copy(summary(built));
-                } else if (which == 1) {
-                    copy(built.link);
-                } else {
-                    saveJson(built.rawJson);
-                }
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            params.setMarginStart(Units.dpi(this, Tokens.GRID_DP / 2));
-            params.setMarginEnd(Units.dpi(this, Tokens.GRID_DP / 2));
-            actionsRow.addView(button, params);
+        resultLayer.bind(built, strings,
+                new maro.probe.design.Effects(prefs.effectsMask()).autoplay());
+        if (transitionsOn) {
+            resultLayer.setAlpha(0f);
+            resultLayer.setTranslationY(Units.dp(this, maro.probe.design.Motion.PUSH_DISTANCE_DP));
+            resultLayer.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(maro.probe.design.Motion.DURATION_SCREEN_PUSH)
+                    .setInterpolator(maro.probe.design.Motion.NAVIGATION)
+                    .start();
+        } else {
+            resultLayer.setAlpha(1f);
+            resultLayer.setTranslationY(0f);
+        }
+        if (particlesOn) {
+            resultLayer.celebrate();
         }
     }
 

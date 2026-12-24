@@ -65,6 +65,11 @@ public final class ResultScreen extends ScrollView {
         }
     }
 
+    /** Turns the timeline sweep on or off; the activity passes the autoplay switch here. */
+    public void setAutoplay(boolean enabled) {
+        timeline.animateIn(enabled);
+    }
+
     public void bind(Report.Page page, Strings strings) {
         this.strings = strings;
         tiles.setTiles(page.tiles);

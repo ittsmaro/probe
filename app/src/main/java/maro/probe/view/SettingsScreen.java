@@ -2,6 +2,7 @@ package maro.probe.view;
 
 import android.content.Context;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -16,7 +17,7 @@ import maro.probe.design.Units;
 import maro.probe.text.Strings;
 
 /** Settings: the language, the key in use, the effect switches and the version, one row each. */
-public final class SettingsScreen extends LinearLayout {
+public final class SettingsScreen extends FrameLayout {
 
     public interface Listener {
         void onLanguage();
@@ -30,7 +31,7 @@ public final class SettingsScreen extends LinearLayout {
         void onBack();
     }
 
-    private final HeaderView header;
+    private final GlassBar bar;
     private final ScrollView scroll;
     private final LinearLayout column;
     private final List<RowView> rows = new ArrayList<>();
@@ -43,30 +44,34 @@ public final class SettingsScreen extends LinearLayout {
 
     public SettingsScreen(Context context) {
         super(context);
-        setOrientation(VERTICAL);
-        header = new HeaderView(context);
-        header.setOnClickListener(view -> {
-            if (listener != null) {
-                listener.onBack();
-            }
-        });
-        addView(header, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
         scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         int padding = Units.dpi(context, Tokens.GRID_DP * 2.5f);
-        column.setPadding(padding, 0, padding, padding);
+        column.setPadding(padding, GlassBar.height(context), padding, padding);
         scroll.addView(column, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        bar = new GlassBar(context);
+        bar.header().setOnClickListener(view -> {
+            if (listener != null) {
+                listener.onBack();
+            }
+        });
+        addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, GlassBar.height(context),
+                android.view.Gravity.TOP));
+        bar.watch(scroll);
+        scroll.getViewTreeObserver().addOnScrollChangedListener(bar::capture);
 
         effects.add(Effects.BLUR);
         effects.add(Effects.TRANSITIONS);
         effects.add(Effects.PARTICLES);
         effects.add(Effects.AUTOPLAY);
+    }
+
+    public GlassBar glassBar() {
+        return bar;
     }
 
     public void setListener(Listener listener) {
@@ -76,7 +81,7 @@ public final class SettingsScreen extends LinearLayout {
     public void setTokens(Tokens tokens) {
         this.tokens = tokens;
         setBackgroundColor(tokens.window);
-        header.setTokens(tokens);
+        bar.setTokens(tokens);
         for (RowView row : rows) {
             row.setTokens(tokens);
         }
@@ -85,7 +90,7 @@ public final class SettingsScreen extends LinearLayout {
     public void setRtl(boolean rtl) {
         this.rtl = rtl;
         setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        header.setRtl(rtl);
+        bar.setRtl(rtl);
         for (RowView row : rows) {
             row.setRtl(rtl);
         }
@@ -99,9 +104,9 @@ public final class SettingsScreen extends LinearLayout {
     /** The same rows from plain values, so the screen can be rendered without a preferences store. */
     public void bind(Strings strings, int effectsMask, boolean arabic, String version, boolean ownKey) {
         this.strings = strings;
-        header.setTitle(strings.get("settings.title"));
-        header.setBackAffordance(true);
-        header.setSubtitle(version);
+        bar.header().setTitle(strings.get("settings.title"));
+        bar.header().setBackAffordance(true);
+        bar.header().setSubtitle(version);
 
         column.removeAllViews();
         rows.clear();

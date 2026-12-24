@@ -80,8 +80,9 @@ public final class SheetView extends FrameLayout {
         panel.addView(actions, actionParams);
 
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         panelParams.topMargin = Units.dpi(context, Tokens.GRID_DP * 9f);
+        panelParams.gravity = Gravity.BOTTOM;
         addView(panel, panelParams);
     }
 
@@ -128,6 +129,25 @@ public final class SheetView extends FrameLayout {
             params.setMarginEnd(Units.dpi(getContext(), Tokens.GRID_DP / 2));
             actions.addView(button, params);
         }
+    }
+
+    /**
+     * The panel takes the height its content needs, up to the space below the top margin; past that
+     * the body scrolls instead of the sheet growing.
+     */
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int width = MeasureSpec.getSize(widthMeasureSpec);
+        int height = MeasureSpec.getSize(heightMeasureSpec);
+        int margin = Units.dpi(getContext(), Tokens.GRID_DP * 9f);
+        int max = Math.max(1, height - margin);
+        panel.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST));
+        if (panel.getMeasuredHeight() > max) {
+            panel.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(max, MeasureSpec.EXACTLY));
+        }
+        setMeasuredDimension(width, height);
     }
 
     @Override

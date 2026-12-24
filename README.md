@@ -13,8 +13,14 @@ It is a small Android app for one job, built around the Shotstack probe API.
   <img src="docs/screenshots/04-result-light-en.png" width="24%" alt="Result screen, English, light">
 </p>
 <p align="center">
-  <img src="docs/screenshots/05-settings-dark-ar.png" width="32%" alt="Settings, Arabic, dark">
-  <img src="docs/screenshots/06-sheet-dark-ar.png" width="32%" alt="Error sheet, Arabic, dark">
+  <img src="docs/screenshots/05-result-dark-en.png" width="24%" alt="Result screen, English, dark">
+  <img src="docs/screenshots/06-result-light-ar.png" width="24%" alt="Result screen, Arabic, light">
+  <img src="docs/screenshots/07-settings-dark-ar.png" width="24%" alt="Settings, Arabic, dark">
+  <img src="docs/screenshots/08-settings-light-en.png" width="24%" alt="Settings, English, light">
+</p>
+<p align="center">
+  <img src="docs/screenshots/09-sheet-dark-ar.png" width="32%" alt="Error sheet, Arabic, dark">
+  <img src="docs/screenshots/10-sheet-light-en.png" width="32%" alt="Error sheet, English, light">
 </p>
 
 ## Download
@@ -51,11 +57,15 @@ decelerate for navigation, and a 250ms curve for list items. Screen pushes fade 
 screen 48dp while the outgoing one leaves the other way. Gesture thresholds are in centimetres, so a
 swipe means the same distance on every phone, and the haptic fires before the commit, not after.
 
-The header is glass: the content behind it is downscaled to a fifteenth, blurred on a background
-thread and upscaled into a cached bitmap, which works back to Android 10. On Android 12 and 13 the
-platform's own blur and shader paths are used where they exist. A bitmask switch turns blur, animated
-transitions, particles and autoplay on and off, with device presets including a battery-saving one
-that turns everything off.
+The bar is glass: whatever scrolls behind it is captured, downscaled to a fifteenth, blurred on a
+background thread and drawn back upscaled from a cached bitmap, which works back to Android 10. On
+Android 12 and 13 the platform's own blur and shader paths are used where they exist. The capture is
+the bar's height only, so it costs a copy of a 72dp strip per scroll frame, and the blur itself never
+runs on the main thread.
+
+A bitmask switch turns blur, animated transitions, particles and autoplay on and off, and the battery
+preset clears the mask, which leaves a flat bar, instant screen changes, no burst and a timeline that
+is simply drawn rather than filling in.
 
 The app is online only: it sends the link to Shotstack, which runs ffprobe on it and returns the
 result. Nothing is cached and nothing is read locally.

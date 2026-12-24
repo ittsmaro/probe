@@ -119,7 +119,7 @@ public final class SummaryTilesView extends View {
             values.add(valueLayout(tile, textWidth, rtl));
             details.add(tile.detail == null
                     ? null
-                    : layout(detailRun(tile.detail, rtl), detailPaint, textWidth, 1, rtl));
+                    : detailLayout(detailRun(tile.detail, rtl), textWidth, rtl));
         }
         labelHeight = heightOf(labels);
         valueHeight = heightOf(values);
@@ -140,6 +140,23 @@ public final class SummaryTilesView extends View {
      * The number and its unit, shrunk until the run fits the tile. A stats value is never ellipsized:
      * below the floor size it wraps onto a second line instead of losing digits.
      */
+    /**
+     * The detail line shrinks a little before it is ellipsized: a tile should not hide a fact to keep
+     * its type size, and a truncated word reads as a bug.
+     */
+    private Layout detailLayout(CharSequence text, int maxWidth, boolean rtl) {
+        float base = Units.dp(getContext(), Tokens.TYPE_CAPTION);
+        float floor = base * 0.82f;
+        for (float size = base; size >= floor; size -= 0.5f) {
+            detailPaint.setTextSize(size);
+            if (detailPaint.measureText(text, 0, text.length()) <= maxWidth) {
+                return layout(text, detailPaint, maxWidth, 1, rtl);
+            }
+        }
+        detailPaint.setTextSize(floor);
+        return layout(text, detailPaint, maxWidth, 1, rtl);
+    }
+
     private Layout valueLayout(Report.Tile tile, int maxWidth, boolean rtl) {
         CharSequence run = valueWithUnit(tile, rtl);
         for (float size = valueBaseSize; size >= valueFloorSize; size -= 0.5f) {

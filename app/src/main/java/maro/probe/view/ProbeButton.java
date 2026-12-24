@@ -29,12 +29,14 @@ public final class ProbeButton extends View {
     private boolean pressed;
     private boolean rtl;
     private float textWidth;
+    private float fittedSize;
 
     public ProbeButton(Context context) {
         super(context);
         radius = Units.dp(context, Tokens.RADIUS_DP);
         minHeight = Units.dp(context, Tokens.TOUCH_DP);
         textPaint.setTextSize(Units.dp(context, Tokens.TYPE_BODY));
+        fittedSize = textPaint.getTextSize();
         textPaint.setTypeface(maro.probe.design.Typefaces.bold(context));
         setClickable(true);
         setFocusable(true);
@@ -58,7 +60,29 @@ public final class ProbeButton extends View {
     public void setLabel(String label) {
         this.label = label == null ? "" : label;
         textWidth = textPaint.measureText(this.label);
+        requestLayout();
         invalidate();
+    }
+
+    /** Shrinks the label to fit the button rather than letting a word touch the edge. */
+    private void fit(int width) {
+        float available = width - getPaddingLeft() - getPaddingRight()
+                - Units.dp(getContext(), Tokens.GRID_DP * 2);
+        float base = Units.dp(getContext(), Tokens.TYPE_BODY);
+        float floor = base * 0.72f;
+        float size = base;
+        while (size > floor && textPaint.measureText(label) > available) {
+            size -= 0.5f;
+            textPaint.setTextSize(size);
+        }
+        textWidth = textPaint.measureText(label);
+        fittedSize = size;
+    }
+
+    @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        fit(width);
     }
 
     @Override
@@ -70,6 +94,7 @@ public final class ProbeButton extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        fit(MeasureSpec.getSize(widthMeasureSpec) > 0 ? MeasureSpec.getSize(widthMeasureSpec) : 0);
         int width = (int) Math.ceil(textWidth) + getPaddingLeft() + getPaddingRight()
                 + (int) Units.dp(getContext(), Tokens.GRID_DP * 5);
         int height = Math.max((int) minHeight, getPaddingTop() + getPaddingBottom()
@@ -94,6 +119,16 @@ public final class ProbeButton extends View {
             textPaint.setColor(enabled ? tokens.text : tokens.textMuted);
         }
         textPaint.setAlpha((int) (255 * alpha));
+        // The label never crosses the button's edge: if the measured size still does not fit, the
+        // draw-time width decides, so a layout pass that arrived late cannot clip a word.
+        float maxWidth = getWidth() - Units.dp(getContext(), Tokens.GRID_DP * 2);
+        float size = fittedSize;
+        float drawnWidth = textPaint.measureText(label);
+        if (drawnWidth > maxWidth && drawnWidth > 0) {
+            size = fittedSize * (maxWidth / drawnWidth);
+        }
+        textPaint.setTextSize(size);
+        textWidth = textPaint.measureText(label);
         float x = (getWidth() - textWidth) / 2f;
         float y = getHeight() / 2f - (textPaint.ascent() + textPaint.descent()) / 2f;
         canvas.drawText(label, x, y, textPaint);

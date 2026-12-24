@@ -55,6 +55,14 @@ public final class Effects {
         return has(TRANSITIONS);
     }
 
+    public boolean particles() {
+        return has(PARTICLES);
+    }
+
+    public boolean autoplay() {
+        return has(AUTOPLAY);
+    }
+
     /** Flips one effect and returns the new mask; the settings switch calls this per row. */
     public int toggle(int effect) {
         mask = (mask ^ effect) & ALL;
