@@ -381,7 +381,7 @@ public final class MainActivity extends Activity {
         again.setLabel(strings.get("action.retry"));
         again.setStyle(ProbeButton.PRIMARY);
         sheet.setContent(title, body);
-        sheet.setActions(close, again);
+        sheet.setActions(again, close);
         close.setOnClickListener(view -> sheet.setVisibility(View.GONE));
         again.setOnClickListener(view -> {
             sheet.setVisibility(View.GONE);

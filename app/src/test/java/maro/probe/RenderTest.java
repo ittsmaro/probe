@@ -126,7 +126,7 @@ public class RenderTest {
         again.setTokens(tokens);
         again.setLabel(strings.get("action.retry"));
         again.setStyle(ProbeButton.PRIMARY);
-        sheet.setActions(close, again);
+        sheet.setActions(again, close);
         return sheet;
     }
 

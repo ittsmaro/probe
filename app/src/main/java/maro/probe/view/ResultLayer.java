@@ -133,12 +133,17 @@ public final class ResultLayer extends FrameLayout {
     private void buildActions(Strings strings) {
         actionsRow.removeAllViews();
         buttons.clear();
+        // The row is laid out left to right and ordered by hand: the primary action sits at the
+        // start edge of the reading direction. Relying on the row's layout direction put it at the
+        // same edge in both languages, which is what the first render showed.
+        actionsRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         String[] labels = {
                 strings.get("action.copySummary"),
                 strings.get("action.copyLink"),
                 strings.get("action.downloadJson"),
         };
         for (int index = 0; index < labels.length; index++) {
+            final int which = index;
             ProbeButton button = new ProbeButton(getContext());
             if (tokens != null) {
                 button.setTokens(tokens);
@@ -146,7 +151,6 @@ public final class ResultLayer extends FrameLayout {
             button.setRtl(rtl);
             button.setStyle(index == 0 ? ProbeButton.PRIMARY : ProbeButton.GHOST);
             button.setLabel(labels[index]);
-            final int which = index;
             button.setOnClickListener(view -> {
                 if (listener == null) {
                     return;
@@ -159,12 +163,15 @@ public final class ResultLayer extends FrameLayout {
                     listener.onDownloadJson();
                 }
             });
+            buttons.add(button);
+        }
+        for (int index = 0; index < buttons.size(); index++) {
+            ProbeButton button = rtl ? buttons.get(buttons.size() - 1 - index) : buttons.get(index);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            params.setMarginStart(Units.dpi(getContext(), Tokens.GRID_DP / 2));
-            params.setMarginEnd(Units.dpi(getContext(), Tokens.GRID_DP / 2));
+            params.leftMargin = Units.dpi(getContext(), Tokens.GRID_DP / 2);
+            params.rightMargin = Units.dpi(getContext(), Tokens.GRID_DP / 2);
             actionsRow.addView(button, params);
-            buttons.add(button);
         }
     }
 }

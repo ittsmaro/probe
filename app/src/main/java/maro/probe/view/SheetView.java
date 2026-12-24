@@ -116,25 +116,34 @@ public final class SheetView extends FrameLayout {
     }
 
     /** Replaces the action row with the given buttons, primary last so it sits at the end edge. */
-    public void setActions(ProbeButton... buttons) {
+    /**
+     * The actions, primary first. The primary sits at the start edge of the reading direction:
+     * left in English, right in Arabic.
+     */
+    public void setActions(ProbeButton primary, ProbeButton... secondary) {
         actions.removeAllViews();
-        for (ProbeButton button : buttons) {
+        actions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        java.util.List<ProbeButton> ordered = new java.util.ArrayList<>();
+        ordered.add(primary);
+        for (ProbeButton button : secondary) {
+            ordered.add(button);
+        }
+        if (rtl) {
+            java.util.Collections.reverse(ordered);
+        }
+        for (ProbeButton button : ordered) {
             if (tokens != null) {
                 button.setTokens(tokens);
             }
             button.setRtl(rtl);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            params.setMarginStart(Units.dpi(getContext(), Tokens.GRID_DP / 2));
-            params.setMarginEnd(Units.dpi(getContext(), Tokens.GRID_DP / 2));
+            params.leftMargin = Units.dpi(getContext(), Tokens.GRID_DP / 2);
+            params.rightMargin = Units.dpi(getContext(), Tokens.GRID_DP / 2);
             actions.addView(button, params);
         }
     }
 
-    /**
-     * The panel takes the height its content needs, up to the space below the top margin; past that
-     * the body scrolls instead of the sheet growing.
-     */
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
