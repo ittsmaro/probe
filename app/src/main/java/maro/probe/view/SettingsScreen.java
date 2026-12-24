@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +95,7 @@ public final class SettingsScreen extends ScrollView {
     public void bind(Strings strings, int effectsMask, boolean arabic, String version, boolean ownKey) {
         this.strings = strings;
         header.setTitle(strings.get("settings.title"));
+        header.setBackAffordance(true);
         header.setSubtitle(version);
 
         column.removeViews(1, Math.max(0, column.getChildCount() - 1));
@@ -126,7 +128,20 @@ public final class SettingsScreen extends ScrollView {
                         }
                     });
         }
-        addRow(strings.get("settings.limits.title"), "", null);
+        // The last line of the screen says what the app will and will not read; it is a note, not a row.
+        TextView note = new TextView(getContext());
+        note.setText(strings.get("settings.limits.title") + "\n" + strings.get("settings.limits.body"));
+        note.setTextSize(Tokens.TYPE_SECONDARY);
+        note.setTypeface(maro.probe.design.Typefaces.regular(getContext()));
+        if (tokens != null) {
+            note.setTextColor(tokens.textMuted);
+        }
+        note.setGravity(rtl ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT);
+        note.setLineSpacing(Units.dp(getContext(), 3f), 1f);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        noteParams.topMargin = Units.dpi(getContext(), Tokens.GRID_DP * 3);
+        column.addView(note, noteParams);
     }
 
     private void addRow(String label, String value, Runnable action) {

@@ -24,6 +24,7 @@ public final class HeaderView extends View {
     private String subtitle = "";
     private boolean rtl;
     private boolean pressed;
+    private boolean back;
 
     public HeaderView(Context context) {
         super(context);
@@ -39,6 +40,12 @@ public final class HeaderView extends View {
 
     public void setTokens(Tokens tokens) {
         this.tokens = tokens;
+        invalidate();
+    }
+
+    /** Draws a back chevron instead of the settings control, on the trailing side. */
+    public void setBackAffordance(boolean back) {
+        this.back = back;
         invalidate();
     }
 
@@ -107,6 +114,14 @@ public final class HeaderView extends View {
         }
         icon.setColor(tokens.textSecondary);
         float line = box.height();
+        if (back) {
+            // A chevron pointing back the way the user came: right in Arabic, left in English.
+            float tipX = rtl ? box.right : box.left;
+            float tailX = rtl ? box.left : box.right;
+            canvas.drawLine(tailX, box.top, tipX, box.centerY(), icon);
+            canvas.drawLine(tipX, box.centerY(), tailX, box.bottom, icon);
+            return;
+        }
         for (int i = 0; i < 2; i++) {
             float y = box.top + line * (i == 0 ? 0.3f : 0.7f);
             canvas.drawLine(box.left, y, box.right, y, icon);
