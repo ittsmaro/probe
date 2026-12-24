@@ -64,6 +64,11 @@ public final class HeaderView extends View {
         invalidate();
     }
 
+    /** The title as currently drawn. */
+    public String titleText() {
+        return title;
+    }
+
     public void setSubtitle(String subtitle) {
         this.subtitle = subtitle == null ? "" : subtitle;
         setContentDescription((title + " " + this.subtitle).trim());

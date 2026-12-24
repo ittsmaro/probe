@@ -78,6 +78,43 @@ public final class SettingsScreen extends FrameLayout {
         this.listener = listener;
     }
 
+    /** The listener as last set, so the wiring can wrap it instead of replacing it. */
+    /** The rows as last bound; an empty list means the screen was shown without being filled. */
+    public java.util.List<RowView> rows() {
+        return new ArrayList<>(rows);
+    }
+
+    public String title() {
+        return bar.header().titleText();
+    }
+
+    public Listener listener() {
+        return listener;
+    }
+
+    /** Empty defaults, so a wrapper overrides only the callbacks it reroutes. */
+    public abstract static class Adapter implements Listener {
+        @Override
+        public void onLanguage() {
+        }
+
+        @Override
+        public void onKey() {
+        }
+
+        @Override
+        public void onEffect(int effect) {
+        }
+
+        @Override
+        public void onPreset() {
+        }
+
+        @Override
+        public void onBack() {
+        }
+    }
+
     public void setTokens(Tokens tokens) {
         this.tokens = tokens;
         setBackgroundColor(tokens.window);

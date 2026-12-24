@@ -99,8 +99,6 @@ public final class MainActivity extends Activity {
         idle.setTokens(tokens);
         idle.setRtl(prefs.isArabic());
         idle.setStrings(strings);
-        idle.card().inspectButton().setOnClickListener(view -> probe());
-        idle.card().pasteButton().setOnClickListener(view -> paste());
         root.addView(idle, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -108,33 +106,6 @@ public final class MainActivity extends Activity {
         resultLayer.setTokens(tokens);
         resultLayer.setRtl(prefs.isArabic());
         resultLayer.setVisibility(View.GONE);
-        resultLayer.setListener(new maro.probe.view.ResultLayer.Actions() {
-            @Override
-            public void onCopySummary() {
-                if (page != null) {
-                    copy(summary(page));
-                }
-            }
-
-            @Override
-            public void onCopyLink() {
-                if (page != null) {
-                    copy(page.link);
-                }
-            }
-
-            @Override
-            public void onDownloadJson() {
-                if (page != null) {
-                    saveJson(page.rawJson);
-                }
-            }
-
-            @Override
-            public void onBack() {
-                showIdle();
-            }
-        });
         root.addView(resultLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -177,10 +148,7 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onBack() {
-                inSettings = false;
-                settings.setVisibility(View.GONE);
-                idle.setVisibility(page == null ? View.VISIBLE : View.GONE);
-                resultLayer.setVisibility(page == null ? View.GONE : View.VISIBLE);
+                closeSettings();
             }
         });
         root.addView(settings, new FrameLayout.LayoutParams(
@@ -193,6 +161,56 @@ public final class MainActivity extends Activity {
         sheet.setListener(() -> sheet.setVisibility(View.GONE));
         root.addView(sheet, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // One path for every control: the gear, the two card actions, the three result actions and
+        // both back controls all go through the activity, so binding and showing cannot drift apart.
+        maro.probe.view.Wiring.bind(idle, resultLayer, settings, new maro.probe.view.Wiring.Actions() {
+            @Override
+            public void onOpenSettings() {
+                showSettings();
+            }
+
+            @Override
+            public void onCloseSettings() {
+                closeSettings();
+            }
+
+            @Override
+            public void onCloseResult() {
+                showIdle();
+            }
+
+            @Override
+            public void onInspect() {
+                probe();
+            }
+
+            @Override
+            public void onPaste() {
+                paste();
+            }
+
+            @Override
+            public void onCopySummary() {
+                if (page != null) {
+                    copy(summary(page));
+                }
+            }
+
+            @Override
+            public void onCopyLink() {
+                if (page != null) {
+                    copy(page.link);
+                }
+            }
+
+            @Override
+            public void onDownloadJson() {
+                if (page != null) {
+                    saveJson(page.rawJson);
+                }
+            }
+        });
 
         setContentView(root);
         applyEffects();
@@ -263,6 +281,14 @@ public final class MainActivity extends Activity {
                 break;
         }
         return super.dispatchTouchEvent(event);
+    }
+
+    /** Leaves settings for whichever screen was there before: idle, or the result. */
+    private void closeSettings() {
+        inSettings = false;
+        settings.setVisibility(View.GONE);
+        idle.setVisibility(page == null ? View.VISIBLE : View.GONE);
+        resultLayer.setVisibility(page == null ? View.GONE : View.VISIBLE);
     }
 
     private void showIdle() {

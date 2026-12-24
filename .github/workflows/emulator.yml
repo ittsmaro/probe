@@ -1,0 +1,53 @@
+name: emulator
+
+# The build that ships is the one that ran. This job installs the released APK on a real Android
+# emulator, launches it, drives the flow with adb, and keeps logcat and screenshots as artifacts.
+#
+# It does not build anything: the APK it tests is the exact asset published on the release, key
+# included, so no secret ever has to live in a public repository.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the released APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release download --repo "${{ github.repository }}" --pattern "*.apk" --dir apk
+          ls -la apk
+          sha256sum apk/*.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run it on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/emulator-run.sh apk
+
+      - name: Upload what happened
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-run
+          path: artifacts/
+          if-no-files-found: warn

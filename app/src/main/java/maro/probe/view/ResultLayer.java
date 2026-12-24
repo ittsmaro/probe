@@ -83,6 +83,11 @@ public final class ResultLayer extends FrameLayout {
         this.listener = listener;
     }
 
+    /** The three actions in order: copy summary, copy link, download JSON. */
+    public List<ProbeButton> actionButtons() {
+        return new ArrayList<>(buttons);
+    }
+
     public GlassBar glassBar() {
         return bar;
     }
