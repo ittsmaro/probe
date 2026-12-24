@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A lens over a play mark: the app looks inside a media file. Drawn inside the 72dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- lens: outer circle minus inner circle -->
     <path
-        android:fillColor="#5FE3C0"
-        android:fillType="evenOdd"
-        android:pathData="M50,19 a25,25 0 1,0 0,50 a25,25 0 1,0 0,-50 Z M50,26.5 a17.5,17.5 0 1,1 0,35 a17.5,17.5 0 1,1 0,-35 Z" />
-    <!-- handle -->
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:pathData="M63,57 A20,20 0 1,1 63,33 A20,20 0 1,1 63,57" />
     <path
-        android:pathData="M67.5,61.5 L79,73"
-        android:strokeColor="#5FE3C0"
-        android:strokeWidth="8"
-        android:strokeLineCap="round" />
-    <!-- play mark inside the lens -->
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:pathData="M68.5,62.5 L81,75" />
     <path
-        android:fillColor="#5FE3C0"
-        android:pathData="M44.5,35 L44.5,53 L57,44 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,38.5 L48,51.5 L59,45 Z" />
 </vector>

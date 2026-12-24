@@ -42,6 +42,7 @@ public final class SheetView extends FrameLayout {
     private boolean rtl;
     private Listener listener;
     private float dragStart;
+    private float scrimAlpha = 1f;
     private boolean hapticFired;
 
     public SheetView(Context context) {
@@ -159,8 +160,34 @@ public final class SheetView extends FrameLayout {
         setMeasuredDimension(width, height);
     }
 
+    /** Rises from the bottom edge while the scrim fades in: the sheet arrives, it does not appear. */
+    public void animateIn(boolean enabled) {
+        if (!enabled) {
+            scrimAlpha = 1f;
+            panel.setTranslationY(0f);
+            invalidate();
+            return;
+        }
+        scrimAlpha = 0f;
+        panel.setTranslationY(Units.dp(getContext(), 96f));
+        android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        fade.setDuration(220L);
+        fade.setInterpolator(maro.probe.design.Motion.DEFAULT);
+        fade.addUpdateListener(value -> {
+            scrimAlpha = (float) value.getAnimatedValue();
+            invalidate();
+        });
+        fade.start();
+        panel.animate()
+                .translationY(0f)
+                .setDuration(280L)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.05f))
+                .start();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        scrimPaint.setAlpha((int) (255 * scrimAlpha * (tokens == null ? 1f : 0.6f)));
         canvas.drawRect(0, 0, getWidth(), getHeight(), scrimPaint);
         super.onDraw(canvas);
     }

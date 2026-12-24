@@ -36,7 +36,7 @@ import maro.probe.view.SheetView;
  */
 public class RenderTest {
 
-    private static final int ACCENT = 0xFF2AABEE;
+    private static final int ACCENT = maro.probe.design.Accents.TEAL;
     private static final String LINK = "https://download.samplelib.com/mp4/sample-5s.mp4";
 
     @Rule
@@ -96,7 +96,7 @@ public class RenderTest {
         ResultLayer layer = new ResultLayer(context());
         layer.setTokens(tokens);
         layer.setRtl(arabic);
-        layer.bind(page(arabic), Strings.of(arabic), false);
+        layer.bind(page(arabic), Strings.of(arabic), false, 0);
         return layer;
     }
 
@@ -105,8 +105,19 @@ public class RenderTest {
         SettingsScreen screen = new SettingsScreen(context());
         screen.setTokens(tokens);
         screen.setRtl(arabic);
-        screen.bind(Strings.of(arabic), Effects.ALL, arabic,
-                arabic ? "الإصدار 1.2.0" : "Version 1.2.0", false);
+        SettingsScreen.State state = new SettingsScreen.State();
+        state.arabic = arabic;
+        state.themeMode = dark ? 2 : 1;
+        state.accentIndex = 0;
+        state.textSize = 1;
+        state.haptics = true;
+        state.defaultCopy = 0;
+        state.effectsMask = Effects.ALL;
+        state.ownKey = false;
+        state.version = arabic ? "الإصدار 1.2.0" : "Version 1.2.0";
+        state.history.add(new String[]{"sample-5s.mp4", LINK, "9:41"});
+        state.history.add(new String[]{"interview-cut.mov", LINK, "8:12"});
+        screen.bind(Strings.of(arabic), state);
         return screen;
     }
 
@@ -158,6 +169,47 @@ public class RenderTest {
     @Test
     public void resultLightArabic() {
         snapshot(result(false, true), "06-result-light-ar");
+    }
+
+    /** Caught mid-flight: the content is 90ms into its 260ms arrival. */
+    @Test
+    public void resultMidTransition() {
+        Tokens tokens = Tokens.dark(ACCENT);
+        ResultLayer layer = new ResultLayer(context());
+        layer.setTokens(tokens);
+        layer.setRtl(true);
+        layer.bind(page(true), Strings.of(true), false, 0);
+        layer.animateContent(true);
+        FrameLayout frame = new FrameLayout(context());
+        frame.setBackgroundColor(tokens.window);
+        frame.addView(layer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        int width = 1080;
+        int height = 1920;
+        frame.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        frame.layout(0, 0, width, height);
+        layer.glassBar().captureNow();
+        paparazzi.snapshot(frame, "11-transition-mid-flight", 90000000L);
+    }
+
+    /** The sheet caught 70ms into its 280ms rise: scrim half faded, panel still on its way up. */
+    @Test
+    public void sheetMidFlight() {
+        Tokens tokens = Tokens.dark(ACCENT);
+        SheetView sheet = sheet(true, true);
+        sheet.setTokens(tokens);
+        FrameLayout frame = new FrameLayout(context());
+        frame.setBackgroundColor(0xFF000000);
+        frame.addView(sheet, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        int width = 1080;
+        int height = 1920;
+        frame.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        frame.layout(0, 0, width, height);
+        sheet.animateIn(true);
+        paparazzi.snapshot(frame, "12-sheet-mid-flight", 70000000L);
     }
 
     @Test

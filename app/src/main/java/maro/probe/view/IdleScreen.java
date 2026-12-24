@@ -19,6 +19,7 @@ public final class IdleScreen extends FrameLayout {
     private final LinearLayout content;
     private final InputCardView card;
     private final Body body;
+    private final LoadingView loading;
 
     public IdleScreen(Context context) {
         super(context);
@@ -37,6 +38,11 @@ public final class IdleScreen extends FrameLayout {
         content.addView(body, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        loading = new LoadingView(context);
+        loading.setVisibility(GONE);
+        content.addView(loading, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
         bar = new GlassBar(context);
         addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, GlassBar.height(context),
                 android.view.Gravity.TOP));
@@ -48,11 +54,23 @@ public final class IdleScreen extends FrameLayout {
         return bar;
     }
 
+    /** Swaps the idle line for the moving indicator while a probe is in flight. */
+    public void setLoading(boolean running) {
+        loading.setVisibility(running ? VISIBLE : GONE);
+        body.setVisibility(running ? GONE : VISIBLE);
+        if (running) {
+            loading.start();
+        } else {
+            loading.stop();
+        }
+    }
+
     public void setTokens(Tokens tokens) {
         setBackgroundColor(tokens.window);
         bar.setTokens(tokens);
         card.setTokens(tokens);
         body.setTokens(tokens);
+        loading.setTokens(tokens);
         post(bar::capture);
     }
 
@@ -71,6 +89,7 @@ public final class IdleScreen extends FrameLayout {
                 strings.get("action.inspect"),
                 strings.get("action.paste"));
         body.setText(strings.get("idle.title"), strings.get("idle.body"));
+        loading.setCaption(strings.get("loading.body"));
         post(bar::capture);
     }
 

@@ -115,14 +115,32 @@ public final class ResultLayer extends FrameLayout {
         }
     }
 
-    public void bind(Report.Page page, Strings strings, boolean autoplay) {
+    public void bind(Report.Page page, Strings strings, boolean autoplay, int primaryAction) {
         bar.header().setTitle(strings.get("app.subtitle"));
         bar.header().setBackAffordance(true);
         caption.setContent(page.fileName, page.link);
         report.bind(page, strings);
         report.setAutoplay(autoplay);
-        buildActions(strings);
+        buildActions(strings, primaryAction);
         post(bar::capture);
+    }
+
+    /** The content arrives in three steps: the file name, the report, then the actions. */
+    public void animateContent(boolean enabled) {
+        if (!enabled) {
+            column.setAlpha(1f);
+            column.setTranslationY(0f);
+            return;
+        }
+        column.setAlpha(0f);
+        column.setTranslationY(Units.dp(getContext(), 24f));
+        column.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(260L)
+                .setInterpolator(maro.probe.design.Motion.EASE_OUT_QUINT)
+                .start();
+        report.animateTilesIn(true);
     }
 
     /** The small burst that marks the result arriving; skipped when particles are off. */
@@ -130,7 +148,7 @@ public final class ResultLayer extends FrameLayout {
         particles.burst(getWidth() / 2f, GlassBar.height(getContext()) / 2f);
     }
 
-    private void buildActions(Strings strings) {
+    private void buildActions(Strings strings, int primaryAction) {
         actionsRow.removeAllViews();
         buttons.clear();
         // The row is laid out left to right and ordered by hand: the primary action sits at the
@@ -149,7 +167,7 @@ public final class ResultLayer extends FrameLayout {
                 button.setTokens(tokens);
             }
             button.setRtl(rtl);
-            button.setStyle(index == 0 ? ProbeButton.PRIMARY : ProbeButton.GHOST);
+            button.setStyle(index == primaryAction ? ProbeButton.PRIMARY : ProbeButton.GHOST);
             button.setLabel(labels[index]);
             button.setOnClickListener(view -> {
                 if (listener == null) {
@@ -165,8 +183,14 @@ public final class ResultLayer extends FrameLayout {
             });
             buttons.add(button);
         }
-        for (int index = 0; index < buttons.size(); index++) {
-            ProbeButton button = rtl ? buttons.get(buttons.size() - 1 - index) : buttons.get(index);
+        // The chosen primary action goes first in reading order, so it sits at the start edge.
+        java.util.List<ProbeButton> ordered = new java.util.ArrayList<>(buttons);
+        if (primaryAction > 0 && primaryAction < ordered.size()) {
+            ProbeButton primary = ordered.remove(primaryAction);
+            ordered.add(0, primary);
+        }
+        for (int index = 0; index < ordered.size(); index++) {
+            ProbeButton button = rtl ? ordered.get(ordered.size() - 1 - index) : ordered.get(index);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             params.leftMargin = Units.dpi(getContext(), Tokens.GRID_DP / 2);

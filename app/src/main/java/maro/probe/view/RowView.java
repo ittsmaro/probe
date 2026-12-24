@@ -8,6 +8,7 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.view.MotionEvent;
 import android.view.View;
 
 import maro.probe.design.Tokens;
@@ -34,8 +35,11 @@ public final class RowView extends View {
     private float labelWidth;
     private float valueWidth;
 
+    private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
     private Tokens tokens;
     private boolean rtl;
+    private boolean pressed;
     private int rowHeight;
     private int padding;
     private int gap;
@@ -155,10 +159,53 @@ public final class RowView extends View {
         setMeasuredDimension(width, rowHeight);
     }
 
+    /**
+     * The row handles its own touch so the press is immediate and the click runs on the same frame.
+     * A plain clickable View posts its click, which means a row can look pressed and do nothing.
+     */
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (!isClickable() || !isEnabled()) {
+            return super.onTouchEvent(event);
+        }
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                pressed = true;
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_UP:
+                boolean inside = event.getX() >= 0 && event.getY() >= 0
+                        && event.getX() <= getWidth() && event.getY() <= getHeight();
+                pressed = false;
+                invalidate();
+                if (inside) {
+                    performClick();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                pressed = false;
+                invalidate();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (tokens == null || labelLayout == null) {
             return;
+        }
+        if (pressed) {
+            pressPaint.setColor(tokens.tint(0.10f));
+            scratch.set(0, 0, getWidth(), getHeight());
+            canvas.drawRoundRect(scratch, Units.dp(getContext(), Tokens.RADIUS_SMALL_DP),
+                    Units.dp(getContext(), Tokens.RADIUS_SMALL_DP), pressPaint);
         }
         float baseline = (getHeight() - labelLayout.getHeight()) / 2f + labelLayout.getLineBaseline(0);
 

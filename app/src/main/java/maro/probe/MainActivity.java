@@ -79,10 +79,13 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
         applyLanguage();
-        boolean night = (getResources().getConfiguration().uiMode
+        maro.probe.design.Tokens.setTextScale(prefs.textScale());
+        boolean systemNight = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        tokens = night ? Tokens.dark(ACCENT) : Tokens.light(ACCENT);
+        boolean night = prefs.themeMode() == 2 || (prefs.themeMode() == 0 && systemNight);
+        int accent = maro.probe.design.Accents.of(prefs.accentIndex());
+        tokens = night ? Tokens.dark(accent) : Tokens.light(accent);
         build();
         showIdle();
     }
@@ -150,6 +153,37 @@ public final class MainActivity extends Activity {
             }
 
             @Override
+            public void onTheme() {
+                prefs.setThemeMode((prefs.themeMode() + 1) % 3);
+                recreate();
+            }
+
+            @Override
+            public void onAccent() {
+                prefs.setAccentIndex((prefs.accentIndex() + 1)
+                        % maro.probe.design.Accents.ALL.length);
+                recreate();
+            }
+
+            @Override
+            public void onTextSize() {
+                prefs.setTextSize((prefs.textSize() + 1) % 3);
+                recreate();
+            }
+
+            @Override
+            public void onHaptics() {
+                prefs.setHaptics(!prefs.haptics());
+                showSettings();
+            }
+
+            @Override
+            public void onDefaultCopy() {
+                prefs.setDefaultCopy((prefs.defaultCopy() + 1) % 3);
+                showSettings();
+            }
+
+            @Override
             public void onKey() {
                 showKeySheet();
             }
@@ -176,11 +210,22 @@ public final class MainActivity extends Activity {
             }
 
             @Override
+            public void onHistory(String link) {
+                showIdle();
+                idle.card().field().setText(link);
+                probe();
+            }
+
+            @Override
+            public void onClearHistory() {
+                prefs.clearHistory();
+                showSettings();
+            }
+
+            @Override
             public void onBack() {
                 inSettings = false;
-                settings.setVisibility(View.GONE);
-                idle.setVisibility(page == null ? View.VISIBLE : View.GONE);
-                resultLayer.setVisibility(page == null ? View.GONE : View.VISIBLE);
+                showIdle();
             }
         });
         root.addView(settings, new FrameLayout.LayoutParams(
@@ -240,7 +285,7 @@ public final class MainActivity extends Activity {
                     swipeTracking = false;
                     break;
                 }
-                if (!swipeHaptic && travelled >= Units.cm(this, 0.32f)) {
+                if (prefs.haptics() && !swipeHaptic && travelled >= Units.cm(this, 0.32f)) {
                     getWindow().getDecorView().performHapticFeedback(
                             android.view.HapticFeedbackConstants.LONG_PRESS);
                     swipeHaptic = true;
@@ -276,11 +321,50 @@ public final class MainActivity extends Activity {
 
     private void showSettings() {
         inSettings = true;
-        settings.bind(strings, prefs, strings.format("settings.version", versionName()),
-                SecretStore.has(this));
+        settings.bind(strings, settingsState());
         settings.setVisibility(View.VISIBLE);
         idle.setVisibility(View.GONE);
         resultLayer.setVisibility(View.GONE);
+    }
+
+    /** Reads everything the settings screen shows, including the history, into one value. */
+    private SettingsScreen.State settingsState() {
+        SettingsScreen.State state = new SettingsScreen.State();
+        state.arabic = prefs.isArabic();
+        state.themeMode = prefs.themeMode();
+        state.accentIndex = prefs.accentIndex();
+        state.textSize = prefs.textSize();
+        state.haptics = prefs.haptics();
+        state.defaultCopy = prefs.defaultCopy();
+        state.effectsMask = prefs.effectsMask();
+        state.ownKey = SecretStore.has(this);
+        state.version = strings.format("settings.version", versionName());
+        String raw = prefs.historyRaw();
+        if (raw != null && !raw.isEmpty()) {
+            for (String line : raw.split("\n")) {
+                String[] parts = line.split("\t");
+                if (parts.length >= 3) {
+                    state.history.add(new String[]{parts[1], parts[2], relativeTime(parts[0])});
+                }
+            }
+        }
+        return state;
+    }
+
+    /** A short stamp for a history row: the time of day, or the date when it is older. */
+    private String relativeTime(String millis) {
+        try {
+            long then = Long.parseLong(millis);
+            java.util.Calendar now = java.util.Calendar.getInstance();
+            java.util.Calendar at = java.util.Calendar.getInstance();
+            at.setTimeInMillis(then);
+            boolean today = now.get(java.util.Calendar.YEAR) == at.get(java.util.Calendar.YEAR)
+                    && now.get(java.util.Calendar.DAY_OF_YEAR) == at.get(java.util.Calendar.DAY_OF_YEAR);
+            return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(then))
+                    .replace(" ", "");
+        } catch (RuntimeException e) {
+            return "";
+        }
     }
 
     private void showResult(Report.Page built) {
@@ -289,8 +373,9 @@ public final class MainActivity extends Activity {
         idle.setVisibility(View.GONE);
         settings.setVisibility(View.GONE);
         resultLayer.setVisibility(View.VISIBLE);
-        resultLayer.bind(built, strings,
-                new maro.probe.design.Effects(prefs.effectsMask()).autoplay());
+        maro.probe.design.Effects effects = new maro.probe.design.Effects(prefs.effectsMask());
+        resultLayer.bind(built, strings, effects.autoplay(), prefs.defaultCopy());
+        resultLayer.animateContent(effects.transitions());
         if (transitionsOn) {
             resultLayer.setAlpha(0f);
             resultLayer.setTranslationY(Units.dp(this, maro.probe.design.Motion.PUSH_DISTANCE_DP));
@@ -307,6 +392,7 @@ public final class MainActivity extends Activity {
         if (particlesOn) {
             resultLayer.celebrate();
         }
+        prefs.pushHistory(built.fileName, built.link);
     }
 
     private String summary(Report.Page built) {
@@ -388,6 +474,7 @@ public final class MainActivity extends Activity {
             probe();
         });
         sheet.setVisibility(View.VISIBLE);
+        sheet.animateIn(new maro.probe.design.Effects(prefs.effectsMask()).transitions());
     }
 
     private void probe() {
@@ -421,10 +508,12 @@ public final class MainActivity extends Activity {
             worker.interrupt();
         }
         idle.card().inspectButton().setEnabled(false);
+        idle.setLoading(true);
         worker = new Thread(() -> {
             final ProbeApi.Outcome outcome = api.probe(candidate, key);
             handler.post(() -> {
                 idle.card().inspectButton().setEnabled(true);
+                idle.setLoading(false);
                 if (outcome.isSuccess()) {
                     showResult(new ReportBuilder(strings).build(candidate, outcome.result));
                 } else {

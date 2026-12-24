@@ -142,15 +142,21 @@ public final class ProbeButton extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pressed = true;
+                animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L).start();
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
                 pressed = false;
+                animate().scaleX(1f).scaleY(1f)
+                        .setDuration(120L)
+                        .setInterpolator(maro.probe.design.Motion.EASE_OUT_QUINT)
+                        .start();
                 invalidate();
                 performClick();
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 pressed = false;
+                animate().scaleX(1f).scaleY(1f).setDuration(120L).start();
                 invalidate();
                 return true;
             default:

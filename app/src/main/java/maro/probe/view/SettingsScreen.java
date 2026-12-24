@@ -1,6 +1,7 @@
 package maro.probe.view;
 
 import android.content.Context;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -10,17 +11,42 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-import maro.probe.core.Prefs;
 import maro.probe.design.Effects;
 import maro.probe.design.Tokens;
+import maro.probe.design.Typefaces;
 import maro.probe.design.Units;
 import maro.probe.text.Strings;
 
-/** Settings: the language, the key in use, the effect switches and the version, one row each. */
+/** Settings: the look, the behaviour, the key, the effect switches and what was inspected recently. */
 public final class SettingsScreen extends FrameLayout {
+
+    /** Everything the screen shows, read once by the activity so the view stays free of storage. */
+    public static final class State {
+        public boolean arabic;
+        public int themeMode;
+        public int accentIndex;
+        public int textSize;
+        public boolean haptics;
+        public int defaultCopy;
+        public int effectsMask = Effects.ALL;
+        public boolean ownKey;
+        public String version = "";
+        /** Newest first: {fileName, link, time}. */
+        public final List<String[]> history = new ArrayList<>();
+    }
 
     public interface Listener {
         void onLanguage();
+
+        void onTheme();
+
+        void onAccent();
+
+        void onTextSize();
+
+        void onHaptics();
+
+        void onDefaultCopy();
 
         void onKey();
 
@@ -28,7 +54,62 @@ public final class SettingsScreen extends FrameLayout {
 
         void onPreset();
 
+        void onHistory(String link);
+
+        void onClearHistory();
+
         void onBack();
+    }
+
+    /** Empty defaults, so a caller overrides only the rows it cares about. */
+    public abstract static class Adapter implements Listener {
+        @Override
+        public void onLanguage() {
+        }
+
+        @Override
+        public void onTheme() {
+        }
+
+        @Override
+        public void onAccent() {
+        }
+
+        @Override
+        public void onTextSize() {
+        }
+
+        @Override
+        public void onHaptics() {
+        }
+
+        @Override
+        public void onDefaultCopy() {
+        }
+
+        @Override
+        public void onKey() {
+        }
+
+        @Override
+        public void onEffect(int effect) {
+        }
+
+        @Override
+        public void onPreset() {
+        }
+
+        @Override
+        public void onHistory(String link) {
+        }
+
+        @Override
+        public void onClearHistory() {
+        }
+
+        @Override
+        public void onBack() {
+        }
     }
 
     private final GlassBar bar;
@@ -59,8 +140,7 @@ public final class SettingsScreen extends FrameLayout {
                 listener.onBack();
             }
         });
-        addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, GlassBar.height(context),
-                android.view.Gravity.TOP));
+        addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, GlassBar.height(context), Gravity.TOP));
         bar.watch(scroll);
         scroll.getViewTreeObserver().addOnScrollChangedListener(bar::capture);
 
@@ -96,62 +176,137 @@ public final class SettingsScreen extends FrameLayout {
         }
     }
 
-    /** Builds the rows once the strings and the stored state are known. */
-    public void bind(Strings strings, Prefs prefs, String version, boolean ownKey) {
-        bind(strings, prefs.effectsMask(), prefs.isArabic(), version, ownKey);
-    }
-
-    /** The same rows from plain values, so the screen can be rendered without a preferences store. */
-    public void bind(Strings strings, int effectsMask, boolean arabic, String version, boolean ownKey) {
+    /** Builds every row from the state the activity read. */
+    public void bind(Strings strings, State state) {
         this.strings = strings;
         bar.header().setTitle(strings.get("settings.title"));
+        bar.header().setSubtitle(state.version);
         bar.header().setBackAffordance(true);
-        bar.header().setSubtitle(version);
 
         column.removeAllViews();
         rows.clear();
 
-        addRow(strings.get("settings.language"), arabic ? "العربية" : "English", () -> {
-            if (listener != null) {
-                listener.onLanguage();
-            }
-        });
+        addRow(strings.get("settings.language"), state.arabic ? "العربية" : "English",
+                listener == null ? null : listener::onLanguage);
+        addRow(strings.get("settings.theme"), themeName(state.themeMode),
+                listener == null ? null : listener::onTheme);
+        addRow(strings.get("settings.accent"), accentName(state.accentIndex),
+                listener == null ? null : listener::onAccent);
+        addRow(strings.get("settings.textSize"), textSizeName(state.textSize),
+                listener == null ? null : listener::onTextSize);
+        addRow(strings.get("settings.haptics"), onOff(state.haptics),
+                listener == null ? null : listener::onHaptics);
+        addRow(strings.get("settings.copyAction"), copyName(state.defaultCopy),
+                listener == null ? null : listener::onDefaultCopy);
         addRow(strings.get("settings.key"),
-                ownKey ? strings.get("settings.key.user") : strings.get("settings.key.builtin"),
-                () -> {
-                    if (listener != null) {
-                        listener.onKey();
-                    }
-                });
+                state.ownKey ? strings.get("settings.key.user") : strings.get("settings.key.builtin"),
+                listener == null ? null : listener::onKey);
 
-        Effects current = new Effects(effectsMask);
-        addRow(strings.get("settings.preset"), presetName(current.matchingPreset()), () -> {
-            if (listener != null) {
-                listener.onPreset();
-            }
-        });
+        Effects current = new Effects(state.effectsMask);
+        addRow(strings.get("settings.preset"), presetName(current.matchingPreset()),
+                listener == null ? null : listener::onPreset);
         for (int effect : effects) {
-            addRow(effectName(effect), current.has(effect) ? strings.get("settings.on") : strings.get("settings.off"),
-                    () -> {
-                        if (listener != null) {
-                            listener.onEffect(effect);
-                        }
-                    });
+            addRow(effectName(effect), onOff(current.has(effect)), listener == null
+                    ? null
+                    : () -> listener.onEffect(effect));
         }
-        // The last line of the screen says what the app will and will not read; it is a note, not a row.
+
+        addSectionTitle(strings.get("settings.history"));
+        if (state.history.isEmpty()) {
+            addNote(strings.get("settings.history.empty"));
+        } else {
+            for (String[] entry : state.history) {
+                String label = entry[0] == null || entry[0].isEmpty() ? entry[1] : entry[0];
+                String value = entry.length > 2 ? entry[2] : "";
+                addRow(label, value, listener == null ? null : () -> listener.onHistory(entry[1]));
+            }
+            addRow(strings.get("settings.history.clear"), "",
+                    listener == null ? null : listener::onClearHistory);
+        }
+
+        addNote(strings.get("settings.limits.title") + "\n" + strings.get("settings.limits.body"));
+    }
+
+    private String onOff(boolean on) {
+        return on ? strings.get("settings.on") : strings.get("settings.off");
+    }
+
+    private String themeName(int mode) {
+        switch (mode) {
+            case 1:
+                return strings.get("settings.theme.light");
+            case 2:
+                return strings.get("settings.theme.dark");
+            default:
+                return strings.get("settings.theme.system");
+        }
+    }
+
+    private String accentName(int index) {
+        switch (index) {
+            case 1:
+                return strings.get("settings.accent.pine");
+            case 2:
+                return strings.get("settings.accent.plum");
+            case 3:
+                return strings.get("settings.accent.clay");
+            default:
+                return strings.get("settings.accent.teal");
+        }
+    }
+
+    private String textSizeName(int size) {
+        switch (size) {
+            case 0:
+                return strings.get("settings.textSize.small");
+            case 2:
+                return strings.get("settings.textSize.large");
+            default:
+                return strings.get("settings.textSize.normal");
+        }
+    }
+
+    private String copyName(int which) {
+        switch (which) {
+            case 1:
+                return strings.get("settings.copyAction.link");
+            case 2:
+                return strings.get("settings.copyAction.json");
+            default:
+                return strings.get("settings.copyAction.summary");
+        }
+    }
+
+    private void addSectionTitle(String text) {
+        TextView title = new TextView(getContext());
+        title.setText(text);
+        title.setTextSize(Tokens.TYPE_SECONDARY);
+        title.setTypeface(Typefaces.medium(getContext()));
+        if (tokens != null) {
+            title.setTextColor(tokens.textMuted);
+        }
+        title.setGravity(rtl ? Gravity.RIGHT : Gravity.LEFT);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Units.dpi(getContext(), Tokens.GRID_DP * 3);
+        params.bottomMargin = Units.dpi(getContext(), Tokens.GRID_DP);
+        column.addView(title, params);
+    }
+
+    private void addNote(String text) {
         TextView note = new TextView(getContext());
-        note.setText(strings.get("settings.limits.title") + "\n" + strings.get("settings.limits.body"));
+        note.setText(text);
         note.setTextSize(Tokens.TYPE_SECONDARY);
-        note.setTypeface(maro.probe.design.Typefaces.regular(getContext()));
+        note.setTypeface(Typefaces.regular(getContext()));
         if (tokens != null) {
             note.setTextColor(tokens.textMuted);
         }
-        note.setGravity(rtl ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT);
+        note.setGravity(rtl ? Gravity.RIGHT : Gravity.LEFT);
         note.setLineSpacing(Units.dp(getContext(), 3f), 1f);
-        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        noteParams.topMargin = Units.dpi(getContext(), Tokens.GRID_DP * 3);
-        column.addView(note, noteParams);
+        params.topMargin = Units.dpi(getContext(), Tokens.GRID_DP * 3);
+        column.addView(note, params);
     }
 
     private void addRow(String label, String value, Runnable action) {
@@ -165,9 +320,8 @@ public final class SettingsScreen extends FrameLayout {
         if (action != null) {
             row.setOnClickListener(view -> action.run());
         }
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        column.addView(row, params);
+        column.addView(row, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         rows.add(row);
     }
 

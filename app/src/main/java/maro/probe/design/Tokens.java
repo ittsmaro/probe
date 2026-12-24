@@ -96,21 +96,38 @@ public final class Tokens {
         }
     }
 
+    /** Set before the scale below is built: statics run in source order, so this comes first. */
+    private static float textScale = 1f;
+
     /** The Telegram type scale: one base size, every smaller size computed from it. */
     public static float type(int stepsDown) {
         float size = TYPE_BASE;
         for (int i = 0; i < stepsDown; i++) {
             size = (2f * size + 10f) / 3f;
         }
-        return size;
+        return size * textScale;
     }
 
     /** 16, 14, 12.7, 11.8, 11.2 - a single descending scale, never a hand-picked size. */
-    public static final float TYPE_LARGE = type(0);
-    public static final float TYPE_BODY = type(1);
-    public static final float TYPE_SECONDARY = type(2);
-    public static final float TYPE_CAPTION = type(3);
-    public static final float TYPE_MICRO = type(4);
+    public static float TYPE_LARGE = type(0);
+    public static float TYPE_BODY = type(1);
+    public static float TYPE_SECONDARY = type(2);
+    public static float TYPE_CAPTION = type(3);
+    public static float TYPE_MICRO = type(4);
+
+    /** The text size setting, applied to the whole scale at once. Views read these at construction. */
+    public static void setTextScale(float scale) {
+        textScale = clamp(scale, 0.85f, 1.25f);
+        TYPE_LARGE = type(0);
+        TYPE_BODY = type(1);
+        TYPE_SECONDARY = type(2);
+        TYPE_CAPTION = type(3);
+        TYPE_MICRO = type(4);
+    }
+
+    public static float textScale() {
+        return textScale;
+    }
 
     /**
      * Brings {@code color} into the accent's family: hue rotated by the same delta, saturation and

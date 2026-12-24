@@ -39,6 +39,8 @@ public final class SummaryTilesView extends View {
     private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF card = new RectF();
 
+    private float enter = 1f;
+
     private Tokens tokens;
     private boolean rtl;
     private int gap;
@@ -245,6 +247,24 @@ public final class SummaryTilesView extends View {
         setMeasuredDimension(width, height);
     }
 
+    /** Tiles arrive one after another; skipped entirely when animated transitions are off. */
+    public void animateIn(boolean enabled) {
+        if (!enabled) {
+            enter = 1f;
+            invalidate();
+            return;
+        }
+        enter = 0f;
+        android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(460L);
+        animator.setInterpolator(maro.probe.design.Motion.EASE_OUT_QUINT);
+        animator.addUpdateListener(value -> {
+            enter = (float) value.getAnimatedValue();
+            invalidate();
+        });
+        animator.start();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (tokens == null || tiles.isEmpty()) {
@@ -259,9 +279,19 @@ public final class SummaryTilesView extends View {
             int visualColumn = rtl ? 1 - column : column;
             float left = visualColumn * (tileWidth + gap);
             float top = row * (tileHeight + gap);
+            // Each tile starts a little later than the one before it.
+            float start = index * 0.08f;
+            float progress = enter <= start ? 0f : Math.min(1f, (enter - start) / (1f - start));
+            if (progress <= 0f) {
+                continue;
+            }
             card.set(left, top, left + tileWidth, top + tileHeight);
+            int saved = canvas.saveLayerAlpha(card, (int) (255 * progress));
             canvas.drawRoundRect(card, radius, radius, cardPaint);
-            drawTile(canvas, index, left + padding, top + padding, tileWidth - padding * 2);
+            drawTile(canvas, index, left + padding,
+                    top + padding + (1f - progress) * Units.dp(getContext(), 12f),
+                    tileWidth - padding * 2);
+            canvas.restoreToCount(saved);
         }
     }
 
