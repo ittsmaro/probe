@@ -32,6 +32,8 @@ public final class Tokens {
 
     public final boolean dark;
     public final int accent;
+    /** The accent as a filled control: same hue, a little less saturation and lightness. */
+    public final int primary;
     public final int accentText;
     public final int window;
     public final int surface;
@@ -58,7 +60,8 @@ public final class Tokens {
     private Tokens(boolean dark, int accent) {
         this.dark = dark;
         this.accent = accent;
-        this.accentText = readableOn(accent);
+        this.primary = shift(accent, dark, 0.88f, 0.90f);
+        this.accentText = readableOn(primary);
 
         if (dark) {
             // A hand-written dark palette, not an inversion: pure black behind the list,

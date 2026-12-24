@@ -117,7 +117,9 @@ public final class SummaryTilesView extends View {
         for (Report.Tile tile : tiles) {
             labels.add(layout(tile.label, labelPaint, textWidth, 1, rtl));
             values.add(valueLayout(tile, textWidth, rtl));
-            details.add(tile.detail == null ? null : layout(tile.detail, detailPaint, textWidth, 1, rtl));
+            details.add(tile.detail == null
+                    ? null
+                    : layout(detailRun(tile.detail, rtl), detailPaint, textWidth, 1, rtl));
         }
         labelHeight = heightOf(labels);
         valueHeight = heightOf(values);
@@ -139,7 +141,7 @@ public final class SummaryTilesView extends View {
      * below the floor size it wraps onto a second line instead of losing digits.
      */
     private Layout valueLayout(Report.Tile tile, int maxWidth, boolean rtl) {
-        CharSequence run = valueWithUnit(tile);
+        CharSequence run = valueWithUnit(tile, rtl);
         for (float size = valueBaseSize; size >= valueFloorSize; size -= 0.5f) {
             valuePaint.setTextSize(size);
             if (valuePaint.measureText(run, 0, run.length()) <= maxWidth) {
@@ -151,19 +153,47 @@ public final class SummaryTilesView extends View {
     }
 
     /** The number and its unit as one run: the unit shrinks in place, so the pair never separates. */
-    private CharSequence valueWithUnit(Report.Tile tile) {
+    private CharSequence valueWithUnit(Report.Tile tile, boolean rtl) {
         if (tile.unit == null || tile.unit.trim().isEmpty()) {
-            return tile.value;
+            return rtl ? isolate(tile.value) : tile.value;
         }
         // Number then unit, always: a number with a Latin unit is one left-to-right run in both
         // languages, so it stays one run and stays on the tile's edge. Reversing the pair in Arabic
         // made the run change alignment from tile to tile.
-        String text = tile.value + " " + tile.unit;
+        String raw = tile.value + " " + tile.unit;
+        // An isolated run keeps its own left-to-right order inside an RTL paragraph. Without the
+        // isolate the value itself flipped to "fps 30" once the paragraph direction was forced to
+        // the reading direction, which is the one thing that must never happen to a number and unit.
+        String text = rtl ? "\u2066" + raw + "\u2069" : raw;
         android.text.SpannableString span = new android.text.SpannableString(text);
+        int end = text.length() - (rtl ? 1 : 0);
         span.setSpan(new android.text.style.RelativeSizeSpan(0.5f),
-                text.length() - tile.unit.length(), text.length(),
+                end - tile.unit.length(), end,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return span;
+    }
+
+    private static CharSequence isolate(String value) {
+        return "\u2066" + value + "\u2069";
+    }
+
+    /** A detail line written entirely in Latin letters and digits keeps the order we wrote it in. */
+    private static CharSequence detailRun(String detail, boolean rtl) {
+        if (detail == null || !rtl || hasArabic(detail)) {
+            return detail;
+        }
+        return isolate(detail);
+    }
+
+    private static boolean hasArabic(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F)
+                    || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Layout layout(CharSequence text, TextPaint paint, int maxWidth, int maxLines, boolean rtl) {
@@ -171,8 +201,15 @@ public final class SummaryTilesView extends View {
             return null;
         }
         CharSequence ellipsized = TextUtils.ellipsize(text, paint, maxWidth * maxLines, TextUtils.TruncateAt.END);
-        Layout.Alignment alignment = rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
-        return new StaticLayout(ellipsized, paint, maxWidth, alignment, 1f, 0f, false);
+        return StaticLayout.Builder.obtain(ellipsized, 0, ellipsized.length(), paint, maxWidth)
+                .setTextDirection(rtl
+                        ? android.text.TextDirectionHeuristics.RTL
+                        : android.text.TextDirectionHeuristics.LTR)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setMaxLines(maxLines)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .setIncludePad(false)
+                .build();
     }
 
     @Override

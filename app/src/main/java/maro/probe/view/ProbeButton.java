@@ -85,7 +85,7 @@ public final class ProbeButton extends View {
         box.set(0, 0, getWidth(), getHeight());
         float alpha = pressed ? 0.82f : 1f;
         if (style == PRIMARY) {
-            fill.setColor(tokens.accent);
+            fill.setColor(tokens.primary);
             canvas.drawRoundRect(box, radius, radius, fill);
             textPaint.setColor(enabled ? tokens.accentText : tokens.textMuted);
         } else {

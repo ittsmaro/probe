@@ -113,9 +113,14 @@ public final class RowView extends View {
         if (TextUtils.isEmpty(text)) {
             return null;
         }
-        Layout.Alignment alignment = rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
+        // The paragraph direction comes from the reading direction, not from the script of the
+        // text: with ALIGN_OPPOSITE an Arabic line in an RTL paragraph aligned to the LEFT, so
+        // Arabic labels and Latin values met different edges inside the same row.
         return StaticLayout.Builder.obtain(text, 0, text.length(), paint, maxWidth)
-                .setAlignment(alignment)
+                .setTextDirection(rtl
+                        ? android.text.TextDirectionHeuristics.RTL
+                        : android.text.TextDirectionHeuristics.LTR)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setMaxLines(maxLines)
                 .setEllipsize(TextUtils.TruncateAt.END)
                 .setIncludePad(false)

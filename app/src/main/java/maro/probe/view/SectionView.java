@@ -164,8 +164,15 @@ public final class SectionView extends ViewGroup {
             return null;
         }
         CharSequence ellipsized = TextUtils.ellipsize(text, paint, (float) maxWidth * maxLines, TextUtils.TruncateAt.END);
-        Layout.Alignment alignment = rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
-        return new StaticLayout(ellipsized, paint, maxWidth, alignment, 1f, 0f, false);
+        return StaticLayout.Builder.obtain(ellipsized, 0, ellipsized.length(), paint, maxWidth)
+                .setTextDirection(rtl
+                        ? android.text.TextDirectionHeuristics.RTL
+                        : android.text.TextDirectionHeuristics.LTR)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setMaxLines(maxLines)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .setIncludePad(false)
+                .build();
     }
 
     /** Opens or closes the remaining fields with one animator on one float. */
