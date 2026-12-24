@@ -16,7 +16,7 @@ import maro.probe.design.Units;
 import maro.probe.text.Strings;
 
 /** Settings: the language, the key in use, the effect switches and the version, one row each. */
-public final class SettingsScreen extends ScrollView {
+public final class SettingsScreen extends LinearLayout {
 
     public interface Listener {
         void onLanguage();
@@ -31,6 +31,7 @@ public final class SettingsScreen extends ScrollView {
     }
 
     private final HeaderView header;
+    private final ScrollView scroll;
     private final LinearLayout column;
     private final List<RowView> rows = new ArrayList<>();
     private final List<Integer> effects = new ArrayList<>();
@@ -42,21 +43,25 @@ public final class SettingsScreen extends ScrollView {
 
     public SettingsScreen(Context context) {
         super(context);
-        setVerticalScrollBarEnabled(false);
-        column = new LinearLayout(context);
-        column.setOrientation(LinearLayout.VERTICAL);
-        int padding = Units.dpi(context, Tokens.GRID_DP * 2.5f);
-        column.setPadding(padding, 0, padding, padding);
-        addView(column, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-
+        setOrientation(VERTICAL);
         header = new HeaderView(context);
         header.setOnClickListener(view -> {
             if (listener != null) {
                 listener.onBack();
             }
         });
-        column.addView(header, new LinearLayout.LayoutParams(
+        addView(header, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        int padding = Units.dpi(context, Tokens.GRID_DP * 2.5f);
+        column.setPadding(padding, 0, padding, padding);
+        scroll.addView(column, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         effects.add(Effects.BLUR);
         effects.add(Effects.TRANSITIONS);
@@ -98,7 +103,7 @@ public final class SettingsScreen extends ScrollView {
         header.setBackAffordance(true);
         header.setSubtitle(version);
 
-        column.removeViews(1, Math.max(0, column.getChildCount() - 1));
+        column.removeAllViews();
         rows.clear();
 
         addRow(strings.get("settings.language"), arabic ? "العربية" : "English", () -> {

@@ -18,6 +18,8 @@ public final class HeaderView extends View {
     private final Paint subtitlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF touch = new RectF();
+    private final Paint glass = new Paint();
+    private final Paint divider = new Paint();
 
     private Tokens tokens;
     private String title = "Probe";
@@ -97,6 +99,10 @@ public final class HeaderView extends View {
         float textX = rtl ? getWidth() - side() : side();
         mark.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
         subtitlePaint.setTextAlign(mark.getTextAlign());
+        glass.setColor(tokens.header);
+        canvas.drawRect(0, 0, getWidth(), getHeight(), glass);
+        divider.setColor(tokens.divider);
+        canvas.drawRect(0, getHeight() - Units.dp(getContext(), 1f), getWidth(), getHeight(), divider);
         mark.setColor(tokens.text);
         subtitlePaint.setColor(tokens.textSecondary);
 

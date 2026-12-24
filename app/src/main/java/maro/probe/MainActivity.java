@@ -58,6 +58,7 @@ public final class MainActivity extends Activity {
     private IdleScreen idle;
     private SettingsScreen settings;
     private LinearLayout resultLayer;
+    private maro.probe.view.HeaderView resultHeader;
     private CaptionView caption;
     private ResultScreen resultScreen;
     private LinearLayout actionsRow;
@@ -104,6 +105,16 @@ public final class MainActivity extends Activity {
         resultLayer.setVisibility(View.GONE);
         root.addView(resultLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        resultHeader = new maro.probe.view.HeaderView(this);
+        resultHeader.setTokens(tokens);
+        resultHeader.setRtl(prefs.isArabic());
+        resultHeader.setTitle(strings.get("app.subtitle"));
+        resultHeader.setSubtitle("");
+        resultHeader.setBackAffordance(true);
+        resultHeader.setOnClickListener(view -> showIdle());
+        resultLayer.addView(resultHeader, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         int side = Units.dpi(this, Tokens.GRID_DP * 2.5f);
         caption = new CaptionView(this);
