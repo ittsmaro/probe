@@ -81,7 +81,7 @@ public final class ReportBuilder {
                 strings.get("tile.frameRate"),
                 fps == null ? "\u2014" : trimNumber(fps),
                 "fps",
-                join(value(video, "field_order"),
+                join(fieldOrder(value(video, "field_order")),
                         value(video, "nb_frames") == null
                                 ? null
                                 : value(video, "nb_frames") + " " + strings.get("unit.frames"))));
@@ -301,6 +301,15 @@ public final class ReportBuilder {
             builder.append(part);
         }
         return builder.length() == 0 ? null : builder.toString();
+    }
+
+    /** A scan order as a word in the report's language, so a tile's detail line stays one script. */
+    private String fieldOrder(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        String label = strings.opt("value.fieldOrder." + raw.trim().toLowerCase(Locale.US));
+        return label != null ? label : upper(raw);
     }
 
     private static String orDash(String value) {

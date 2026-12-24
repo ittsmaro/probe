@@ -1,0 +1,144 @@
+package maro.probe.view;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.MotionEvent;
+import android.view.View;
+
+import maro.probe.design.Tokens;
+import maro.probe.design.Typefaces;
+import maro.probe.design.Units;
+
+/** The bar at the top: the wordmark, the subtitle and one settings control, all painted in onDraw. */
+public final class HeaderView extends View {
+
+    private final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint subtitlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF touch = new RectF();
+
+    private Tokens tokens;
+    private String title = "Probe";
+    private String subtitle = "";
+    private boolean rtl;
+    private boolean pressed;
+
+    public HeaderView(Context context) {
+        super(context);
+        mark.setTextSize(Units.dp(context, Tokens.TYPE_LARGE));
+        mark.setTypeface(Typefaces.bold(context));
+        subtitlePaint.setTextSize(Units.dp(context, Tokens.TYPE_SECONDARY));
+        subtitlePaint.setTypeface(Typefaces.regular(context));
+        icon.setStyle(Paint.Style.STROKE);
+        icon.setStrokeWidth(Units.dp(context, 1.75f));
+        icon.setStrokeCap(Paint.Cap.ROUND);
+        setClickable(true);
+    }
+
+    public void setTokens(Tokens tokens) {
+        this.tokens = tokens;
+        invalidate();
+    }
+
+    public void setSubtitle(String subtitle) {
+        this.subtitle = subtitle == null ? "" : subtitle;
+        invalidate();
+    }
+
+    public void setRtl(boolean rtl) {
+        this.rtl = rtl;
+        invalidate();
+    }
+
+    public static int heightDp() {
+        return 72;
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), Units.dpi(getContext(), heightDp()));
+    }
+
+    private float side() {
+        return Units.dp(getContext(), Tokens.GRID_DP * 2.5f);
+    }
+
+    private float iconSize() {
+        return Units.dp(getContext(), Tokens.TOUCH_DP * 0.45f);
+    }
+
+    private RectF iconBox() {
+        float size = iconSize();
+        float padding = Units.dp(getContext(), Tokens.GRID_DP * 2f);
+        float cx = rtl ? padding + size / 2f : getWidth() - padding - size / 2f;
+        float cy = getHeight() / 2f;
+        return new RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (tokens == null) {
+            return;
+        }
+        float textX = rtl ? getWidth() - side() : side();
+        mark.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        subtitlePaint.setTextAlign(mark.getTextAlign());
+        mark.setColor(tokens.text);
+        subtitlePaint.setColor(tokens.textSecondary);
+
+        float centre = getHeight() / 2f;
+        canvas.drawText(title, textX, centre - Units.dp(getContext(), 2f), mark);
+        canvas.drawText(subtitle, textX, centre + Units.dp(getContext(), Tokens.TYPE_SECONDARY + 2f), subtitlePaint);
+
+        RectF box = iconBox();
+        float inset = Units.dp(getContext(), Tokens.GRID_DP);
+        touch.set(box.left - inset, box.top - inset, box.right + inset, box.bottom + inset);
+        if (pressed) {
+            Paint press = new Paint(Paint.ANTI_ALIAS_FLAG);
+            press.setColor(tokens.surfaceRaised);
+            canvas.drawRoundRect(touch, touch.width() / 2f, touch.width() / 2f, press);
+        }
+        icon.setColor(tokens.textSecondary);
+        float line = box.height();
+        for (int i = 0; i < 2; i++) {
+            float y = box.top + line * (i == 0 ? 0.3f : 0.7f);
+            canvas.drawLine(box.left, y, box.right, y, icon);
+            float knob = box.left + line * (i == 0 ? 0.62f : 0.34f);
+            Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dot.setColor(tokens.window);
+            canvas.drawCircle(knob, y, line * 0.16f, dot);
+            dot.setColor(tokens.textSecondary);
+            dot.setStyle(Paint.Style.STROKE);
+            dot.setStrokeWidth(icon.getStrokeWidth());
+            canvas.drawCircle(knob, y, line * 0.16f, dot);
+        }
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                pressed = true;
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_UP:
+                pressed = false;
+                invalidate();
+                performClick();
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                pressed = false;
+                invalidate();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+}
