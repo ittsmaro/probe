@@ -82,6 +82,34 @@ class DesignSystemRender {
         return frame
     }
 
+    private fun section(dark: Boolean, rtl: Boolean, index: Int = 0): View {
+        val context: Context = paparazzi.context
+        val tokens = if (dark) Tokens.dark(ACCENT) else Tokens.light(ACCENT)
+        val strings = maro.probe.text.Strings.of(rtl)
+        val json = javaClass.classLoader!!.getResourceAsStream("probe_sample.json")!!.readBytes().decodeToString()
+        val page = maro.probe.core.ReportBuilder(strings).build(
+            "https://download.samplelib.com/mp4/sample-5s.mp4",
+            maro.probe.core.ProbeParser.parse(json),
+        )
+        val frame = FrameLayout(context)
+        frame.setBackgroundColor(tokens.window)
+        val view = maro.probe.view.SectionView(context)
+        view.setTokens(tokens)
+        view.setRtl(rtl)
+        view.bind(page.sections[index], strings)
+        frame.addView(view, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        return frame
+    }
+
+    @Test
+    fun sectionLightEnglish() = paparazzi.snapshot(section(false, false), "section-light-en")
+
+    @Test
+    fun sectionDarkArabic() = paparazzi.snapshot(section(true, true), "section-dark-ar")
+
     @Test
     fun tilesLightEnglish() = paparazzi.snapshot(tiles(false, false), "tiles-light-en")
 

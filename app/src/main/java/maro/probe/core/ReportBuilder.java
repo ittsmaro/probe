@@ -182,7 +182,7 @@ public final class ReportBuilder {
                 "video" + stream.ordinal,
                 number,
                 strings.get("section.video"),
-                strings.format("section.streamNote", stream.ordinal - 1, orEmpty(value(stream, "codec_name"))),
+                strings.format("section.streamNote", "\u2066#" + (stream.ordinal - 1) + "\u2069", orEmpty(value(stream, "codec_name"))),
                 curated,
                 extraRows(stream.fields, consumed));
     }
@@ -209,7 +209,7 @@ public final class ReportBuilder {
                 "audio" + stream.ordinal,
                 number,
                 strings.get("section.audio"),
-                strings.format("section.streamNote", stream.ordinal - 1, orEmpty(value(stream, "codec_name"))),
+                strings.format("section.streamNote", "\u2066#" + (stream.ordinal - 1) + "\u2069", orEmpty(value(stream, "codec_name"))),
                 curated,
                 extraRows(stream.fields, consumed));
     }

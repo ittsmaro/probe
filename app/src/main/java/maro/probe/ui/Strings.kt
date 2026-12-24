@@ -82,7 +82,7 @@ val EN: Map<String, String> = mapOf(
     "section.container" to "Container",
     "section.raw" to "Raw JSON",
     "section.raw.note" to "The complete ffprobe output",
-    "section.streamNote" to "Stream #%d · %s",
+    "section.streamNote" to "Stream %s · %s",
     "section.noVideo" to "No video stream",
 
     "value.absent" to "absent",
@@ -261,7 +261,7 @@ val AR: Map<String, String> = mapOf(
     "section.container" to "الحاوية",
     "section.raw" to "JSON الخام",
     "section.raw.note" to "مخرجات ffprobe كاملة",
-    "section.streamNote" to "المسار #%d · %s",
+    "section.streamNote" to "المسار %s · %s",
     "section.noVideo" to "لا يوجد مسار فيديو",
 
     "value.absent" to "غير موجود",

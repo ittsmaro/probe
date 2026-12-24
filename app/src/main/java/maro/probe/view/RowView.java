@@ -103,18 +103,23 @@ public final class RowView extends View {
         int available = Math.max(1, width - padding * 2);
         int labelMax = (int) (available * 0.55f);
         int valueMax = available - labelMax - gap;
-        labelLayout = layout(label, labelPaint, labelMax);
-        valueLayout = layout(value, valuePaint, Math.max(1, valueMax));
+        labelLayout = layout(label, labelPaint, labelMax, 1);
+        valueLayout = layout(value, valuePaint, Math.max(1, valueMax), 2);
         labelWidth = labelLayout == null ? 0f : labelLayout.getWidth();
         valueWidth = valueLayout == null ? 0f : valueLayout.getWidth();
     }
 
-    private static Layout layout(String text, TextPaint paint, int maxWidth) {
+    private Layout layout(String text, TextPaint paint, int maxWidth, int maxLines) {
         if (TextUtils.isEmpty(text)) {
             return null;
         }
-        CharSequence ellipsized = TextUtils.ellipsize(text, paint, maxWidth, TextUtils.TruncateAt.END);
-        return new StaticLayout(ellipsized, paint, maxWidth, Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+        Layout.Alignment alignment = rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
+        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, maxWidth)
+                .setAlignment(alignment)
+                .setMaxLines(maxLines)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .setIncludePad(false)
+                .build();
     }
 
     @Override
@@ -132,6 +137,9 @@ public final class RowView extends View {
 
         float labelX = rtl ? getWidth() - padding - labelWidth : padding;
         float valueX = rtl ? padding : getWidth() - padding - valueWidth;
+        float valueBaseline = valueLayout == null
+                ? baseline
+                : (getHeight() - valueLayout.getHeight()) / 2f + valueLayout.getLineBaseline(0);
 
         canvas.save();
         canvas.translate(labelX, baseline - labelLayout.getLineBaseline(0));
@@ -140,7 +148,7 @@ public final class RowView extends View {
 
         if (valueLayout != null) {
             canvas.save();
-            canvas.translate(valueX, baseline - valueLayout.getLineBaseline(0));
+            canvas.translate(valueX, valueBaseline - valueLayout.getLineBaseline(0));
             valueLayout.draw(canvas);
             canvas.restore();
         }
