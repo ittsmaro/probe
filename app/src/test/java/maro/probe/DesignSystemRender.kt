@@ -17,6 +17,8 @@ import org.junit.Test
 /** Renders the custom-drawn row through the real code, so the palette and the drawing can be judged. */
 class DesignSystemRender {
 
+    private val ACCENT = 0xFF2AABEE.toInt()
+
     private val phone = DeviceConfig.NEXUS_5.copy(
         screenWidth = 1080,
         screenHeight = 1200,
@@ -56,6 +58,35 @@ class DesignSystemRender {
         }
         return root
     }
+
+    private fun tiles(dark: Boolean, rtl: Boolean): View {
+        val context: Context = paparazzi.context
+        val tokens = if (dark) Tokens.dark(ACCENT) else Tokens.light(ACCENT)
+        val strings = maro.probe.text.Strings.of(rtl)
+        val json = javaClass.classLoader!!.getResourceAsStream("probe_sample.json")!!.readBytes().decodeToString()
+        val page = maro.probe.core.ReportBuilder(strings).build(
+            "https://download.samplelib.com/mp4/sample-5s.mp4",
+            maro.probe.core.ProbeParser.parse(json),
+        )
+        val frame = FrameLayout(context)
+        frame.setBackgroundColor(tokens.window)
+        val view = maro.probe.view.SummaryTilesView(context)
+        view.setTokens(tokens)
+        view.setRtl(rtl)
+        view.setTiles(page.tiles)
+        val margin = (context.resources.displayMetrics.density * 20).toInt()
+        frame.addView(view, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = margin; leftMargin = margin; rightMargin = margin })
+        return frame
+    }
+
+    @Test
+    fun tilesLightEnglish() = paparazzi.snapshot(tiles(false, false), "tiles-light-en")
+
+    @Test
+    fun tilesDarkArabic() = paparazzi.snapshot(tiles(true, true), "tiles-dark-ar")
 
     @Test
     fun lightEnglish() = paparazzi.snapshot(column(false, false, 0xFF2AABEE.toInt()), "row-light-en")
