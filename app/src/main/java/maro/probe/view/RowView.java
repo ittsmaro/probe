@@ -1,0 +1,135 @@
+package maro.probe.view;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.View;
+
+import maro.probe.design.Tokens;
+import maro.probe.design.Units;
+
+/**
+ * One list row, painted in one pass: a label, a value, and a hairline.
+ *
+ * <p>There is no child view hierarchy and nothing is inflated per row. Both strings are measured
+ * once when the content changes and the layouts are reused on every frame; onDraw allocates
+ * nothing.
+ */
+public final class RowView extends View {
+
+    private final TextPaint labelPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint valuePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF scratch = new RectF();
+
+    private String label = "";
+    private String value = "";
+    private Layout labelLayout;
+    private Layout valueLayout;
+    private float labelWidth;
+    private float valueWidth;
+
+    private Tokens tokens;
+    private int rowHeight;
+    private int padding;
+    private int gap;
+
+    public RowView(Context context) {
+        super(context);
+        setWillNotDraw(false);
+        labelPaint.setTextSize(Units.dp(context, Tokens.TYPE_BODY));
+        valuePaint.setTextSize(Units.dp(context, Tokens.TYPE_BODY));
+        dividerPaint.setStrokeWidth(Math.max(1f, Units.dp(context, 1f)));
+        rowHeight = Units.dpi(context, Tokens.ROW_HEIGHT_DP);
+        padding = Units.dpi(context, Tokens.GRID_DP * 2);
+        gap = Units.dpi(context, Tokens.GRID_DP);
+    }
+
+    public void setTokens(Tokens tokens) {
+        this.tokens = tokens;
+        labelPaint.setColor(tokens.textSecondary);
+        valuePaint.setColor(tokens.text);
+        dividerPaint.setColor(tokens.divider);
+        requestLayout();
+        invalidate();
+    }
+
+    public void setContent(String label, String value) {
+        String nextLabel = label == null ? "" : label;
+        String nextValue = value == null ? "" : value;
+        if (nextLabel.equals(this.label) && nextValue.equals(this.value)) {
+            return;
+        }
+        this.label = nextLabel;
+        this.value = nextValue;
+        rebuild();
+        invalidate();
+    }
+
+    @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        rebuild();
+    }
+
+    /** Measures both strings once for the current width; never called from onDraw. */
+    private void rebuild() {
+        int width = getWidth();
+        if (width <= 0) {
+            return;
+        }
+        int available = Math.max(1, width - padding * 2);
+        int labelMax = (int) (available * 0.55f);
+        int valueMax = available - labelMax - gap;
+        labelLayout = layout(label, labelPaint, labelMax);
+        valueLayout = layout(value, valuePaint, Math.max(1, valueMax));
+        labelWidth = labelLayout == null ? 0f : labelLayout.getWidth();
+        valueWidth = valueLayout == null ? 0f : valueLayout.getWidth();
+    }
+
+    private static Layout layout(String text, TextPaint paint, int maxWidth) {
+        if (TextUtils.isEmpty(text)) {
+            return null;
+        }
+        CharSequence ellipsized = TextUtils.ellipsize(text, paint, maxWidth, TextUtils.TruncateAt.END);
+        return new StaticLayout(ellipsized, paint, maxWidth, Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int width = MeasureSpec.getSize(widthMeasureSpec);
+        setMeasuredDimension(width, rowHeight);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (tokens == null || labelLayout == null) {
+            return;
+        }
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        float baseline = (getHeight() - labelLayout.getHeight()) / 2f + labelLayout.getLineBaseline(0);
+
+        float labelX = rtl ? getWidth() - padding - labelWidth : padding;
+        float valueX = rtl ? padding : getWidth() - padding - valueWidth;
+
+        canvas.save();
+        canvas.translate(labelX, baseline - labelLayout.getLineBaseline(0));
+        labelLayout.draw(canvas);
+        canvas.restore();
+
+        if (valueLayout != null) {
+            canvas.save();
+            canvas.translate(valueX, baseline - valueLayout.getLineBaseline(0));
+            valueLayout.draw(canvas);
+            canvas.restore();
+        }
+
+        scratch.set(padding, getHeight() - dividerPaint.getStrokeWidth(), getWidth() - padding, getHeight());
+        canvas.drawRect(scratch, dividerPaint);
+    }
+}
