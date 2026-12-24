@@ -13,10 +13,10 @@ import maro.probe.design.Units;
  * The bar at the top of a screen, with the content behind it blurred underneath.
  *
  * <p>What sits behind the bar is captured into a bitmap, handed to {@link BlurHeaderView}, which
- * downscales it to a fifteenth, blurs it off the main thread and draws it back upscaled. That is the
- * path that runs on Android 10. On 31+ the same capture is used, and on 33+ the platform shader is
- * available; the bitmap path stays as the fallback and as the path when the effects switch has blur
- * off, where the bar simply paints its own translucent surface.
+ * downscales it to a fifteenth, blurs it off the main thread and draws it back upscaled. That path
+ * runs on every API level the app supports, Android 10 included; {@link BlurHeaderView#hasLiveBlur()}
+ * and {@link BlurHeaderView#hasShaderBlur()} mark where the platform could take over, and the app
+ * does not use those paths yet. With the blur switch off the bar simply paints its own surface.
  */
 public final class GlassBar extends FrameLayout {
 

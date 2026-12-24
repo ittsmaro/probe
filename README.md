@@ -58,10 +58,11 @@ screen 48dp while the outgoing one leaves the other way. Gesture thresholds are 
 swipe means the same distance on every phone, and the haptic fires before the commit, not after.
 
 The bar is glass: whatever scrolls behind it is captured, downscaled to a fifteenth, blurred on a
-background thread and drawn back upscaled from a cached bitmap, which works back to Android 10. On
-Android 12 and 13 the platform's own blur and shader paths are used where they exist. The capture is
-the bar's height only, so it costs a copy of a 72dp strip per scroll frame, and the blur itself never
-runs on the main thread.
+background thread and drawn back upscaled from a cached bitmap. That bitmap path runs on every
+supported version, Android 10 included; the RenderEffect and RuntimeShader paths are marked in the
+code but not wired yet, so one path is what actually runs today. The capture is the bar's height
+only, so the cost per scroll frame is one extra draw of the visible content into a 72dp strip, and
+the blur itself never runs on the main thread.
 
 A bitmask switch turns blur, animated transitions, particles and autoplay on and off, and the battery
 preset clears the mask, which leaves a flat bar, instant screen changes, no burst and a timeline that
