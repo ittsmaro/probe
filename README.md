@@ -99,6 +99,13 @@ Run the tests:
 ./gradlew :app:recordPaparazziRelease       # renders the screenshots into app/build/reports
 ```
 
+## A note on testing
+
+The data path is covered by 27 JVM tests and the screens are rendered through layoutlib, which is
+how the images above were made. The release APK itself has **not** been run on a device or an
+emulator: it was built on a machine without hardware virtualisation. Installing it and probing a
+file is the first thing worth doing before trusting it.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
