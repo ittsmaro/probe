@@ -47,12 +47,16 @@ public final class SummaryTilesView extends View {
     private int labelHeight;
     private int valueHeight;
     private int detailHeight;
+    private float valueBaseSize;
+    private float valueFloorSize;
 
     public SummaryTilesView(Context context) {
         super(context);
         labelPaint.setTextSize(Units.dp(context, Tokens.TYPE_CAPTION));
         labelPaint.setLetterSpacing(0.08f);
-        valuePaint.setTextSize(Units.dp(context, Tokens.TYPE_LARGE * 1.5f));
+        valueBaseSize = Units.dp(context, Tokens.TYPE_LARGE * 1.5f);
+        valueFloorSize = Units.dp(context, Tokens.TYPE_SECONDARY);
+        valuePaint.setTextSize(valueBaseSize);
         unitPaint.setTextSize(Units.dp(context, Tokens.TYPE_SECONDARY));
         detailPaint.setTextSize(Units.dp(context, Tokens.TYPE_CAPTION));
         gap = Units.dpi(context, Tokens.GRID_DP);
@@ -112,12 +116,12 @@ public final class SummaryTilesView extends View {
         details.clear();
         for (Report.Tile tile : tiles) {
             labels.add(layout(tile.label, labelPaint, textWidth, 1, rtl));
-            values.add(layout(valueWithUnit(tile), valuePaint, textWidth, 1, rtl));
-            details.add(tile.detail == null ? null : layout(tile.detail, detailPaint, textWidth, 2, rtl));
+            values.add(valueLayout(tile, textWidth, rtl));
+            details.add(tile.detail == null ? null : layout(tile.detail, detailPaint, textWidth, 1, rtl));
         }
         labelHeight = heightOf(labels);
         valueHeight = heightOf(values);
-        detailHeight = Math.max(heightOf(details), (int) (detailPaint.getTextSize() * 1.3f) * 2);
+        detailHeight = heightOf(details);
     }
 
     private static int heightOf(List<Layout> layouts) {
@@ -128,6 +132,22 @@ public final class SummaryTilesView extends View {
             }
         }
         return height;
+    }
+
+    /**
+     * The number and its unit, shrunk until the run fits the tile. A stats value is never ellipsized:
+     * below the floor size it wraps onto a second line instead of losing digits.
+     */
+    private Layout valueLayout(Report.Tile tile, int maxWidth, boolean rtl) {
+        CharSequence run = valueWithUnit(tile);
+        for (float size = valueBaseSize; size >= valueFloorSize; size -= 0.5f) {
+            valuePaint.setTextSize(size);
+            if (valuePaint.measureText(run, 0, run.length()) <= maxWidth) {
+                return layout(run, valuePaint, maxWidth, 1, rtl);
+            }
+        }
+        valuePaint.setTextSize(valueFloorSize);
+        return layout(run, valuePaint, maxWidth, 2, rtl);
     }
 
     /** The number and its unit as one run: the unit shrinks in place, so the pair never separates. */

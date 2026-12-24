@@ -265,7 +265,7 @@ val AR: Map<String, String> = mapOf(
     "section.noVideo" to "لا يوجد مسار فيديو",
 
     "value.absent" to "غير موجود",
-    "unit.frames" to "إطاراً",
+    "unit.frames" to "إطارًا",
     "unit.display" to "للعرض",
     "unit.sample" to "للبكسل",
     "unit.range" to "المدى",

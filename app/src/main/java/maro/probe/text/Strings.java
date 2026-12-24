@@ -280,7 +280,7 @@ public final class Strings {
             "section.streamNote", "المسار #%d · %s",
             "section.noVideo", "لا يوجد مسار فيديو",
             "value.absent", "غير موجود",
-            "unit.frames", "إطاراً",
+            "unit.frames", "إطارًا",
             "unit.display", "للعرض",
             "unit.sample", "للبكسل",
             "unit.range", "المدى",
