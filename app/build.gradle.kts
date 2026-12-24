@@ -26,8 +26,8 @@ android {
         applicationId = "maro.probe"
         minSdk = 29
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.3.4"
+        versionCode = 10
+        versionName = "1.3.6"
         buildConfigField("String", "SHOTSTACK_KEY", "\"$shotstackKey\"")
     }
 
