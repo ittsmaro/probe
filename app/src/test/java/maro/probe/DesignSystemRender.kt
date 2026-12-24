@@ -104,6 +104,29 @@ class DesignSystemRender {
         return frame
     }
 
+    private fun screen(dark: Boolean, rtl: Boolean): View {
+        val context: Context = paparazzi.context
+        val tokens = if (dark) Tokens.dark(ACCENT) else Tokens.light(ACCENT)
+        val strings = maro.probe.text.Strings.of(rtl)
+        val json = javaClass.classLoader!!.getResourceAsStream("probe_sample.json")!!.readBytes().decodeToString()
+        val page = maro.probe.core.ReportBuilder(strings).build(
+            "https://download.samplelib.com/mp4/sample-5s.mp4",
+            maro.probe.core.ProbeParser.parse(json),
+        )
+        val frame = FrameLayout(context)
+        frame.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        frame.setBackgroundColor(tokens.window)
+        val view = maro.probe.view.ResultScreen(context)
+        view.setTokens(tokens)
+        view.setRtl(rtl)
+        view.bind(page, strings)
+        frame.addView(view, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+        return frame
+    }
+
     @Test
     fun sectionLightEnglish() = paparazzi.snapshot(section(false, false), "section-light-en")
 

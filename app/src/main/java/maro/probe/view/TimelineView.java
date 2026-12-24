@@ -101,13 +101,13 @@ public final class TimelineView extends View {
         int right = width - getPaddingRight();
         int span = Math.max(1, right - left);
 
-        for (int i = 0; i <= TICKS; i++) {
-            double seconds = totalSec * i / TICKS;
+        // Ticks sit on whole seconds so every label is true; a fixed number of divisions rounded
+        // labels up and produced duplicates that did not match their position.
+        double step = niceStep(totalSec / TICKS);
+        for (double seconds = 0; seconds <= totalSec + 1e-6; seconds += step) {
             float fraction = (float) (seconds / totalSec);
             tickPositions.add(rtl ? right - span * fraction : left + span * fraction);
-            int whole = (int) Math.round(seconds);
-            whole = Math.min(whole, (int) totalSec);
-            tickLabels.add(String.format(Locale.US, "%d:%02d", whole / 60, whole % 60));
+            tickLabels.add(label(seconds, step < 1));
         }
 
         for (Report.TrackBar bar : bars) {
@@ -119,6 +119,27 @@ public final class TimelineView extends View {
             float end = rtl ? right - span * fraction : left + span * fraction;
             barRects.add(new float[]{Math.min(start, end), Math.max(start, end)});
         }
+    }
+
+    private static double niceStep(double raw) {
+        double[] steps = {0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};
+        for (double step : steps) {
+            if (step >= raw) {
+                return step;
+            }
+        }
+        return steps[steps.length - 1];
+    }
+
+    private static String label(double seconds, boolean tenths) {
+        int whole = (int) Math.floor(seconds + 1e-6);
+        int minutes = whole / 60;
+        int rest = whole % 60;
+        if (!tenths) {
+            return String.format(Locale.US, "%d:%02d", minutes, rest);
+        }
+        double value = seconds - minutes * 60;
+        return String.format(Locale.US, "%d:%04.1f", minutes, value);
     }
 
     @Override
