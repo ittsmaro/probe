@@ -1,11 +1,14 @@
 name: emulator
 
-# The build that ships is the one that ran. This job installs the APK on a real Android emulator,
-# launches it, drives the flow with adb, and keeps the logcat and the screenshots as artifacts.
+# The build that ships is the one that ran. This job installs the released APK on a real Android
+# emulator, launches it, drives the flow with adb, and keeps logcat and screenshots as artifacts.
+#
+# It does not build anything: the APK it tests is the exact asset published on the release, key
+# included, so no secret ever has to live in a public repository.
 
 on:
-  push:
-    branches: [master]
+  release:
+    types: [published]
   workflow_dispatch:
 
 jobs:
@@ -13,19 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Build the release APK
+      - name: Fetch the released APK
         env:
-          SHOTSTACK_API_KEY: ${{ secrets.SHOTSTACK_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon
+          mkdir -p apk
+          gh release download --repo "${{ github.repository }}" --pattern "*.apk" --dir apk
+          ls -la apk
+          sha256sum apk/*.apk
 
       - name: Enable KVM
         run: |
@@ -44,17 +42,76 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set -x
             mkdir -p artifacts
-            adb install -r app/build/outputs/apk/release/app-release.apk
+            APK=$(ls apk/*.apk | head -1)
+            adb install -r "$APK" | tee artifacts/install.txt
             adb logcat -c
             adb shell am start -n maro.probe/.MainActivity
-            sleep 6
-            adb shell screencap -p /sdcard/01-idle.png && adb pull /sdcard/01-idle.png artifacts/
-            adb shell uiautomator dump /sdcard/window.xml && adb pull /sdcard/window.xml artifacts/01-idle.xml
+            sleep 8
+
+            shot() { adb shell screencap -p "/sdcard/$1.png" && adb pull "/sdcard/$1.png" artifacts/ >/dev/null; }
+            dump() { adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null && adb pull "/sdcard/$1.xml" artifacts/ >/dev/null; }
+            # Taps the centre of the first node whose text or content description contains the given
+            # words, so the flow is driven by what the screen says rather than by fixed pixels.
+            tap_text() {
+              dump tap
+              python3 - "$1" <<'PY' > /tmp/point
+            import re, sys
+            want = sys.argv[1]
+            xml = open('artifacts/tap.xml', encoding='utf-8').read()
+            for node in re.findall(r'<node[^>]*>', xml):
+                text = re.search(r'text="([^"]*)"', node)
+                desc = re.search(r'content-desc="([^"]*)"', node)
+                label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
+                if want in label:
+                    bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+                    if bounds:
+                        x1, y1, x2, y2 = map(int, bounds.groups())
+                        print((x1 + x2) // 2, (y1 + y2) // 2)
+                        break
+            PY
+              read -r X Y < /tmp/point || return 1
+              adb shell input tap "$X" "$Y"
+              sleep 2
+            }
+
+            shot 01-idle; dump 01-idle
             adb logcat -d > artifacts/logcat-launch.txt
-            echo "--- crash check:"
-            grep -E "FATAL EXCEPTION|AndroidRuntime" artifacts/logcat-launch.txt || echo "no crash on launch"
+            grep -E "FATAL EXCEPTION|AndroidRuntime.*Exception" artifacts/logcat-launch.txt \
+              && echo "CRASH ON LAUNCH" || echo "launched without a crash"
+
+            # the gear: the settings control sits at the trailing edge of the bar
+            adb shell input tap 90 60
+            sleep 2
+            shot 02-settings; dump 02-settings
+            # back the way we came
+            adb shell input keyevent 4
+            sleep 1
+            shot 03-back-on-idle
+
+            # a real URL through inspect
+            tap_text "https://" || adb shell input tap 540 300
+            adb shell input text "https://download.samplelib.com/mp4/sample-5s.mp4"
+            adb shell input keyevent 111
+            sleep 1
+            tap_text "Inspect" || tap_text "افحص" || adb shell input tap 800 560
+            sleep 12
+            shot 04-result; dump 04-result
+
+            # the three actions
+            tap_text "Copy summary" || tap_text "انسخ الملخص"
+            shot 05-after-copy-summary
+            tap_text "Copy link" || tap_text "انسخ الرابط"
+            tap_text "Download JSON" || tap_text "نزّل JSON"
+            sleep 2
+            shot 06-after-download-json
+            adb shell input keyevent 4
+            sleep 1
+            shot 07-back-on-idle-again
+
+            adb logcat -d > artifacts/logcat-full.txt
+            echo "--- errors in the run:"
+            grep -E "FATAL EXCEPTION|ANR in" artifacts/logcat-full.txt || echo "none"
 
       - name: Upload what happened
         if: always()

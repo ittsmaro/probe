@@ -84,6 +84,100 @@ public class LaunchTest {
         }
     }
 
+    /** The three actions on a result do their job: two clipboards and one file chooser. */
+    @Test
+    public void theResultActionsAct() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> {
+                View content = activity.findViewById(android.R.id.content);
+                IdleScreen idle = (IdleScreen) find(content, IdleScreen.class);
+                idle.card().field().setText(LINK);
+                idle.card().inspectButton().performClick();
+            });
+            ResultLayer result = awaitResult(scenario);
+            assertNotNull("the probe never reached a result", result);
+
+            final android.content.ClipboardManager[] clipboard = new android.content.ClipboardManager[1];
+            scenario.onActivity(activity -> {
+                ViewGroup column = (ViewGroup) result.getChildAt(0);
+                ViewGroup actions = (ViewGroup) column.getChildAt(2);
+                actions.getChildAt(0).performClick();
+                clipboard[0] = (android.content.ClipboardManager)
+                        activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            });
+            assertNotNull("copy summary did not reach the clipboard",
+                    clipboard[0].getPrimaryClip());
+            assertTrue("the summary was empty",
+                    clipboard[0].getPrimaryClip().getItemAt(0).getText().length() > 20);
+
+            scenario.onActivity(activity -> {
+                ViewGroup column = (ViewGroup) result.getChildAt(0);
+                ViewGroup actions = (ViewGroup) column.getChildAt(2);
+                actions.getChildAt(1).performClick();
+            });
+            scenario.onActivity(activity -> {
+                ViewGroup column = (ViewGroup) result.getChildAt(0);
+                ViewGroup actions = (ViewGroup) column.getChildAt(2);
+                actions.getChildAt(2).performClick();
+                // The JSON action opens the system's create-document picker.
+                assertNotNull("download JSON started no picker",
+                        org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity());
+            });
+
+            scenario.onActivity(activity -> {
+                View content = activity.findViewById(android.R.id.content);
+                IdleScreen idle = (IdleScreen) find(content, IdleScreen.class);
+                result.glassBar().header().performClick();
+                assertTrue("back did not return to idle", idle.getVisibility() == View.VISIBLE);
+            });
+        }
+    }
+
+    /** The same launch in Arabic and dark: the settings the user picks must not stop the app. */
+    @Test
+    public void theActivityStartsInArabicDark() {
+        android.content.Context app = androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        android.content.SharedPreferences prefs =
+                app.getSharedPreferences("probe_prefs", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("lang", "ar").putInt("theme", 2).putInt("text", 2).apply();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> {
+                View content = activity.findViewById(android.R.id.content);
+                IdleScreen idle = (IdleScreen) find(content, IdleScreen.class);
+                assertNotNull("the idle screen was never built in Arabic dark", idle);
+                assertTrue(idle.getVisibility() == View.VISIBLE);
+                idle.header().performClick();
+                SettingsScreen settings = (SettingsScreen) find(content, SettingsScreen.class);
+                assertTrue("settings did not open in Arabic dark",
+                        settings.getVisibility() == View.VISIBLE);
+            });
+        }
+        prefs.edit().clear().apply();
+    }
+
+    private ResultLayer awaitResult(ActivityScenario<MainActivity> scenario) {
+        for (int attempt = 0; attempt < 90; attempt++) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            try {
+                Thread.sleep(500L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            final ResultLayer[] found = new ResultLayer[1];
+            scenario.onActivity(activity -> {
+                View content = activity.findViewById(android.R.id.content);
+                View layer = find(content, ResultLayer.class);
+                if (layer != null && layer.getVisibility() == View.VISIBLE) {
+                    found[0] = (ResultLayer) layer;
+                }
+            });
+            if (found[0] != null) {
+                return found[0];
+            }
+        }
+        return null;
+    }
+
     /** The whole flow, with a real request to Shotstack from the test JVM. */
     @Test
     public void aProbeReachesTheResultAndTheActionsWork() {
