@@ -60,7 +60,7 @@ public final class Tokens {
     private Tokens(boolean dark, int accent) {
         this.dark = dark;
         this.accent = accent;
-        this.primary = shift(accent, dark, 0.88f, 0.90f);
+        this.primary = shift(accent, dark, 0.88f, 0.82f);
         this.accentText = readableOn(primary);
 
         if (dark) {

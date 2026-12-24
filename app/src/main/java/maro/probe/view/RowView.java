@@ -104,12 +104,34 @@ public final class RowView extends View {
         int labelMax = (int) (available * 0.42f);
         int valueMax = available - labelMax - gap;
         labelLayout = layout(label, labelPaint, labelMax, 1);
-        valueLayout = layout(value, valuePaint, Math.max(1, valueMax), 2);
+        // The value keeps the order it was written in: a neutral sign such as × or : does not
+        // protect a dimension pair, so inside an RTL paragraph "1920 × 1080" came out as
+        // "1080 × 1920". An isolated run is one unit to the paragraph, left to right inside.
+        valueLayout = layout(valueRun(value), valuePaint, Math.max(1, valueMax), 2);
         labelWidth = labelLayout == null ? 0f : labelLayout.getWidth();
         valueWidth = valueLayout == null ? 0f : valueLayout.getWidth();
     }
 
-    private Layout layout(String text, TextPaint paint, int maxWidth, int maxLines) {
+    /** A value in Latin letters or digits keeps its own order; an Arabic value needs no isolate. */
+    private CharSequence valueRun(String text) {
+        if (!rtl || text.isEmpty() || hasArabic(text)) {
+            return text;
+        }
+        return "\u2066" + text + "\u2069";
+    }
+
+    private static boolean hasArabic(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F)
+                    || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Layout layout(CharSequence text, TextPaint paint, int maxWidth, int maxLines) {
         if (TextUtils.isEmpty(text)) {
             return null;
         }
