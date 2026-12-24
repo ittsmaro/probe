@@ -186,29 +186,30 @@ public final class SettingsScreen extends FrameLayout {
         column.removeAllViews();
         rows.clear();
 
+        // The rows always carry their action; whether a listener exists is decided when it is
+        // tapped, so binding the screen and binding the wiring can happen in either order.
         addRow(strings.get("settings.language"), state.arabic ? "العربية" : "English",
-                listener == null ? null : listener::onLanguage);
+                () -> require().onLanguage());
         addRow(strings.get("settings.theme"), themeName(state.themeMode),
-                listener == null ? null : listener::onTheme);
+                () -> require().onTheme());
         addRow(strings.get("settings.accent"), accentName(state.accentIndex),
-                listener == null ? null : listener::onAccent);
+                () -> require().onAccent());
         addRow(strings.get("settings.textSize"), textSizeName(state.textSize),
-                listener == null ? null : listener::onTextSize);
+                () -> require().onTextSize());
         addRow(strings.get("settings.haptics"), onOff(state.haptics),
-                listener == null ? null : listener::onHaptics);
+                () -> require().onHaptics());
         addRow(strings.get("settings.copyAction"), copyName(state.defaultCopy),
-                listener == null ? null : listener::onDefaultCopy);
+                () -> require().onDefaultCopy());
         addRow(strings.get("settings.key"),
                 state.ownKey ? strings.get("settings.key.user") : strings.get("settings.key.builtin"),
-                listener == null ? null : listener::onKey);
+                () -> require().onKey());
 
         Effects current = new Effects(state.effectsMask);
         addRow(strings.get("settings.preset"), presetName(current.matchingPreset()),
-                listener == null ? null : listener::onPreset);
+                () -> require().onPreset());
         for (int effect : effects) {
-            addRow(effectName(effect), onOff(current.has(effect)), listener == null
-                    ? null
-                    : () -> listener.onEffect(effect));
+            addRow(effectName(effect), onOff(current.has(effect)),
+                    () -> require().onEffect(effect));
         }
 
         addSectionTitle(strings.get("settings.history"));
@@ -218,13 +219,19 @@ public final class SettingsScreen extends FrameLayout {
             for (String[] entry : state.history) {
                 String label = entry[0] == null || entry[0].isEmpty() ? entry[1] : entry[0];
                 String value = entry.length > 2 ? entry[2] : "";
-                addRow(label, value, listener == null ? null : () -> listener.onHistory(entry[1]));
+                addRow(label, value, () -> require().onHistory(entry[1]));
             }
-            addRow(strings.get("settings.history.clear"), "",
-                    listener == null ? null : listener::onClearHistory);
+            addRow(strings.get("settings.history.clear"), "", () -> require().onClearHistory());
         }
 
         addNote(strings.get("settings.limits.title") + "\n" + strings.get("settings.limits.body"));
+    }
+
+    private Listener require() {
+        if (listener == null) {
+            throw new IllegalStateException("settings row tapped with no listener attached");
+        }
+        return listener;
     }
 
     private String onOff(boolean on) {

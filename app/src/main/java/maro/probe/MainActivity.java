@@ -58,6 +58,7 @@ public final class MainActivity extends Activity {
     private IdleScreen idle;
     private SettingsScreen settings;
     private maro.probe.view.ResultLayer resultLayer;
+    private maro.probe.view.Screens screens;
     private boolean transitionsOn = true;
     private boolean particlesOn = true;
     private boolean swipeTracking;
@@ -102,8 +103,7 @@ public final class MainActivity extends Activity {
         idle.setTokens(tokens);
         idle.setRtl(prefs.isArabic());
         idle.setStrings(strings);
-        idle.card().inspectButton().setOnClickListener(view -> probe());
-        idle.card().pasteButton().setOnClickListener(view -> paste());
+        // Listeners are attached in one place, after all four screens exist.
         root.addView(idle, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -145,92 +145,6 @@ public final class MainActivity extends Activity {
         settings.setTokens(tokens);
         settings.setRtl(prefs.isArabic());
         settings.setVisibility(View.GONE);
-        settings.setListener(new SettingsScreen.Listener() {
-            @Override
-            public void onLanguage() {
-                prefs.setArabic(!prefs.isArabic());
-                recreate();
-            }
-
-            @Override
-            public void onTheme() {
-                prefs.setThemeMode((prefs.themeMode() + 1) % 3);
-                recreate();
-            }
-
-            @Override
-            public void onAccent() {
-                prefs.setAccentIndex((prefs.accentIndex() + 1)
-                        % maro.probe.design.Accents.ALL.length);
-                recreate();
-            }
-
-            @Override
-            public void onTextSize() {
-                prefs.setTextSize((prefs.textSize() + 1) % 3);
-                recreate();
-            }
-
-            @Override
-            public void onHaptics() {
-                prefs.setHaptics(!prefs.haptics());
-                showSettings();
-            }
-
-            @Override
-            public void onDefaultCopy() {
-                prefs.setDefaultCopy((prefs.defaultCopy() + 1) % 3);
-                showSettings();
-            }
-
-            @Override
-            public void onKey() {
-                showKeySheet();
-            }
-
-            @Override
-            public void onEffect(int effect) {
-                Effects current = new Effects(prefs.effectsMask());
-                prefs.setEffectsMask(current.toggle(effect));
-                applyEffects();
-                showSettings();
-            }
-
-            @Override
-            public void onPreset() {
-                Effects current = new Effects(prefs.effectsMask());
-                Effects.Preset next = current.matchingPreset() == Effects.Preset.FULL
-                        ? Effects.Preset.BALANCED
-                        : (current.matchingPreset() == Effects.Preset.BALANCED
-                                ? Effects.Preset.BATTERY
-                                : Effects.Preset.FULL);
-                prefs.setEffectsMask(Effects.of(next).mask());
-                applyEffects();
-                showSettings();
-            }
-
-            @Override
-            public void onHistory(String link) {
-                showIdle();
-                idle.card().field().setText(link);
-                probe();
-            }
-
-            @Override
-            public void onClearHistory() {
-                prefs.clearHistory();
-                showSettings();
-            }
-
-            @Override
-            public void onBack() {
-                inSettings = false;
-                showIdle();
-            }
-        });
-        root.addView(settings, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         sheet = new SheetView(this);
         sheet.setTokens(tokens);
         sheet.setRtl(prefs.isArabic());
@@ -239,6 +153,47 @@ public final class MainActivity extends Activity {
         root.addView(sheet, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        screens = maro.probe.view.Screens.build(root, idle, resultLayer, settings, sheet);
+        maro.probe.view.UiWiring.bind(screens, idle, resultLayer, settings, sheet,
+                new maro.probe.view.UiWiring.Actions() {
+                    @Override
+                    public void onInspect() {
+                        probe();
+                    }
+
+                    @Override
+                    public void onPaste() {
+                        paste();
+                    }
+
+                    @Override
+                    public void onResultAction(int index) {
+                        if (page == null) {
+                            return;
+                        }
+                        if (index == 0) {
+                            copy(summary(page));
+                        } else if (index == 1) {
+                            copy(page.link);
+                        } else {
+                            saveJson(page.rawJson);
+                        }
+                    }
+
+                    @Override
+                    public void onSetting(int row, int detail) {
+                        handleSetting(row, detail);
+                    }
+
+                    @Override
+                    public void onSheetAction(int index) {
+                    }
+
+                    @Override
+                    public void onBack() {
+                        inSettings = false;
+                    }
+                });
         setContentView(root);
         applyEffects();
     }
@@ -312,19 +267,88 @@ public final class MainActivity extends Activity {
 
     private void showIdle() {
         inSettings = false;
-        idle.setVisibility(View.VISIBLE);
-        resultLayer.setVisibility(View.GONE);
-        settings.setVisibility(View.GONE);
-        sheet.setVisibility(View.GONE);
+        screens.showIdle();
         idle.card().inspectButton().setEnabled(true);
     }
 
     private void showSettings() {
         inSettings = true;
         settings.bind(strings, settingsState());
-        settings.setVisibility(View.VISIBLE);
-        idle.setVisibility(View.GONE);
-        resultLayer.setVisibility(View.GONE);
+        screens.showSettings();
+        if (transitionsOn) {
+            settings.setAlpha(0f);
+            settings.setTranslationY(Units.dp(this, maro.probe.design.Motion.PUSH_DISTANCE_DP));
+            settings.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(maro.probe.design.Motion.DURATION_SCREEN_PUSH)
+                    .setInterpolator(maro.probe.design.Motion.NAVIGATION)
+                    .start();
+        } else {
+            settings.setAlpha(1f);
+            settings.setTranslationY(0f);
+        }
+    }
+
+    /** What each settings row does, in one place the wiring can call. */
+    private void handleSetting(int row, int detail) {
+        switch (row) {
+            case maro.probe.view.UiWiring.ROW_LANGUAGE:
+                prefs.setArabic(!prefs.isArabic());
+                recreate();
+                break;
+            case maro.probe.view.UiWiring.ROW_THEME:
+                prefs.setThemeMode((prefs.themeMode() + 1) % 3);
+                recreate();
+                break;
+            case maro.probe.view.UiWiring.ROW_ACCENT:
+                prefs.setAccentIndex((prefs.accentIndex() + 1)
+                        % maro.probe.design.Accents.ALL.length);
+                recreate();
+                break;
+            case maro.probe.view.UiWiring.ROW_TEXT_SIZE:
+                prefs.setTextSize((prefs.textSize() + 1) % 3);
+                recreate();
+                break;
+            case maro.probe.view.UiWiring.ROW_HAPTICS:
+                prefs.setHaptics(!prefs.haptics());
+                showSettings();
+                break;
+            case maro.probe.view.UiWiring.ROW_COPY:
+                prefs.setDefaultCopy((prefs.defaultCopy() + 1) % 3);
+                showSettings();
+                break;
+            case maro.probe.view.UiWiring.ROW_KEY:
+                showKeySheet();
+                break;
+            case maro.probe.view.UiWiring.ROW_PRESET:
+                maro.probe.design.Effects current = new maro.probe.design.Effects(prefs.effectsMask());
+                maro.probe.design.Effects.Preset next =
+                        current.matchingPreset() == maro.probe.design.Effects.Preset.FULL
+                                ? maro.probe.design.Effects.Preset.BALANCED
+                                : (current.matchingPreset() == maro.probe.design.Effects.Preset.BALANCED
+                                        ? maro.probe.design.Effects.Preset.BATTERY
+                                        : maro.probe.design.Effects.Preset.FULL);
+                prefs.setEffectsMask(maro.probe.design.Effects.of(next).mask());
+                applyEffects();
+                showSettings();
+                break;
+            case maro.probe.view.UiWiring.ROW_EFFECT:
+                maro.probe.design.Effects effects = new maro.probe.design.Effects(prefs.effectsMask());
+                prefs.setEffectsMask(effects.toggle(detail));
+                applyEffects();
+                showSettings();
+                break;
+            case maro.probe.view.UiWiring.ROW_HISTORY:
+                showIdle();
+                break;
+            case maro.probe.view.UiWiring.ROW_CLEAR_HISTORY:
+                prefs.clearHistory();
+                showSettings();
+                break;
+            default:
+                break;
+        }
     }
 
     /** Reads everything the settings screen shows, including the history, into one value. */
@@ -370,9 +394,7 @@ public final class MainActivity extends Activity {
     private void showResult(Report.Page built) {
         page = built;
         inSettings = false;
-        idle.setVisibility(View.GONE);
-        settings.setVisibility(View.GONE);
-        resultLayer.setVisibility(View.VISIBLE);
+        screens.showResult();
         maro.probe.design.Effects effects = new maro.probe.design.Effects(prefs.effectsMask());
         resultLayer.bind(built, strings, effects.autoplay(), prefs.defaultCopy());
         resultLayer.animateContent(effects.transitions());

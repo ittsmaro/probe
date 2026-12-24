@@ -39,6 +39,7 @@ public final class HeaderView extends View {
         icon.setStrokeWidth(Units.dp(context, 1.75f));
         icon.setStrokeCap(Paint.Cap.ROUND);
         setClickable(true);
+        post(this::refreshTouch);
     }
 
     public void setTokens(Tokens tokens) {
@@ -73,6 +74,27 @@ public final class HeaderView extends View {
         invalidate();
     }
 
+    private void refreshTouch() {
+        RectF box = iconBox();
+        float inset = Units.dp(getContext(), Tokens.GRID_DP);
+        float half = Math.max(Units.dp(getContext(), Tokens.TOUCH_DP / 2f),
+                Math.max(box.width(), box.height()) / 2f + inset);
+        touch.set(box.centerX() - half, box.centerY() - half,
+                box.centerX() + half, box.centerY() + half);
+    }
+
+    @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        refreshTouch();
+    }
+
+    /** Where the control takes touches: the test taps this, and a screen reader can use it too. */
+    public RectF touchBounds() {
+        refreshTouch();
+        return new RectF(touch);
+    }
+
     public static int heightDp() {
         return 72;
     }
@@ -90,8 +112,9 @@ public final class HeaderView extends View {
         return Units.dp(getContext(), Tokens.TOUCH_DP * 0.45f);
     }
 
+    /** The touch target, at least 48dp whatever the glyph size, so the control is easy to hit. */
     private RectF iconBox() {
-        float size = iconSize();
+        float size = Math.max(iconSize(), Units.dp(getContext(), Tokens.TOUCH_DP * 0.62f));
         float padding = Units.dp(getContext(), Tokens.GRID_DP * 2f);
         float cx = rtl ? padding + size / 2f : getWidth() - padding - size / 2f;
         float cy = getHeight() / 2f;
@@ -119,7 +142,11 @@ public final class HeaderView extends View {
 
         RectF box = iconBox();
         float inset = Units.dp(getContext(), Tokens.GRID_DP);
-        touch.set(box.left - inset, box.top - inset, box.right + inset, box.bottom + inset);
+        float half = Math.max(Units.dp(getContext(), Tokens.TOUCH_DP / 2f),
+                Math.max(box.width(), box.height()) / 2f + inset);
+        float cx = box.centerX();
+        float cy = box.centerY();
+        touch.set(cx - half, cy - half, cx + half, cy + half);
         if (pressed) {
             Paint press = new Paint(Paint.ANTI_ALIAS_FLAG);
             press.setColor(tokens.surfaceRaised);
@@ -151,6 +178,11 @@ public final class HeaderView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                && !touch.contains(event.getX(), event.getY())) {
+            // Only the control itself takes the touch; the rest of the bar stays out of the way.
+            return false;
+        }
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pressed = true;
