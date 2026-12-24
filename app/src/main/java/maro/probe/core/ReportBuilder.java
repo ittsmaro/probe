@@ -168,7 +168,8 @@ public final class ReportBuilder {
         add(curated, "f.profile", profileAtLevel(stream), "profile");
         add(curated, "f.width", Humanize.resolution(
                 toInteger(value(stream, "width")), toInteger(value(stream, "height"))), "width");
-        add(curated, "f.aspect", aspect(stream), "display_aspect_ratio");
+        add(curated, "f.aspect", value(stream, "display_aspect_ratio"), "display_aspect_ratio");
+        add(curated, "f.sample_aspect_ratio", value(stream, "sample_aspect_ratio"), "sample_aspect_ratio");
         add(curated, "f.avg_frame_rate", Humanize.fps(ProbeParser.fraction(value(stream, "avg_frame_rate"))),
                 "avg_frame_rate");
         add(curated, "f.nb_frames", value(stream, "nb_frames"), "nb_frames");
@@ -273,14 +274,6 @@ public final class ReportBuilder {
             return profile + " @ " + level;
         }
         return profile;
-    }
-
-    private String aspect(StreamSection stream) {
-        String display = value(stream, "display_aspect_ratio");
-        String sample = value(stream, "sample_aspect_ratio");
-        return join(
-                display == null ? null : display + " " + strings.get("unit.display"),
-                sample == null ? null : sample + " " + strings.get("unit.sample"));
     }
 
     private static String value(List<FieldRow> fields, String key) {

@@ -155,6 +155,9 @@ public final class SummaryTilesView extends View {
         if (tile.unit == null || tile.unit.trim().isEmpty()) {
             return tile.value;
         }
+        // Number then unit, always: a number with a Latin unit is one left-to-right run in both
+        // languages, so it stays one run and stays on the tile's edge. Reversing the pair in Arabic
+        // made the run change alignment from tile to tile.
         String text = tile.value + " " + tile.unit;
         android.text.SpannableString span = new android.text.SpannableString(text);
         span.setSpan(new android.text.style.RelativeSizeSpan(0.5f),

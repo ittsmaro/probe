@@ -101,7 +101,7 @@ public final class RowView extends View {
             return;
         }
         int available = Math.max(1, width - padding * 2);
-        int labelMax = (int) (available * 0.55f);
+        int labelMax = (int) (available * 0.42f);
         int valueMax = available - labelMax - gap;
         labelLayout = layout(label, labelPaint, labelMax, 1);
         valueLayout = layout(value, valuePaint, Math.max(1, valueMax), 2);
