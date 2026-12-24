@@ -26,8 +26,8 @@ android {
         applicationId = "maro.probe"
         minSdk = 29
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
         buildConfigField("String", "SHOTSTACK_KEY", "\"$shotstackKey\"")
     }
 
@@ -67,4 +67,6 @@ dependencies {
     // No runtime libraries: framework views, framework org.json, framework keystore.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("androidx.test:core:1.5.0")
 }

@@ -1,22 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mark alone, drawn inside the adaptive icon's safe zone: everything sits within the central
+  66 of the 108 viewport, so a circular or rounded-square mask never cuts it.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- lens: outer circle minus inner circle -->
+
+    <!-- the film frame -->
     <path
-        android:fillColor="#5FE3C0"
-        android:fillType="evenOdd"
-        android:pathData="M50,19 a25,25 0 1,0 0,50 a25,25 0 1,0 0,-50 Z M50,26.5 a17.5,17.5 0 1,1 0,35 a17.5,17.5 0 1,1 0,-35 Z" />
-    <!-- handle -->
+        android:pathData="M28,36 L62,36 A4,4 0 0,1 66,40 L66,66 A4,4 0 0,1 62,70 L28,70 A4,4 0 0,1 24,66 L24,40 A4,4 0 0,1 28,36 Z"
+        android:strokeColor="#DCE7F7"
+        android:strokeWidth="5"
+        android:strokeLineJoin="round" />
+
+    <!-- the play mark inside the frame -->
     <path
-        android:pathData="M67.5,61.5 L79,73"
-        android:strokeColor="#5FE3C0"
-        android:strokeWidth="8"
+        android:fillColor="#DCE7F7"
+        android:pathData="M39,45 L39,61 L53,53 Z" />
+
+    <!-- the lens: the interior is cleared so the frame does not show through the glass -->
+    <path
+        android:fillColor="#10233A"
+        android:pathData="M72,59 a13,13 0 1,0 0,26 a13,13 0 1,0 0,-26 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8FD8C8"
+        android:strokeWidth="5.5"
+        android:pathData="M72,59 a13,13 0 1,0 0,26 a13,13 0 1,0 0,-26 Z" />
+
+    <!-- the handle -->
+    <path
+        android:pathData="M81.5,81.5 L86,86"
+        android:strokeColor="#8FD8C8"
+        android:strokeWidth="6"
         android:strokeLineCap="round" />
-    <!-- play mark inside the lens -->
-    <path
-        android:fillColor="#5FE3C0"
-        android:pathData="M44.5,35 L44.5,53 L57,44 Z" />
 </vector>

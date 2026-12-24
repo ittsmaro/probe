@@ -59,9 +59,17 @@ public final class ProbeButton extends View {
 
     public void setLabel(String label) {
         this.label = label == null ? "" : label;
+        // The label is painted, so nothing but this can read it: a screen reader and uiautomator
+        // both need the description.
+        setContentDescription(this.label);
         textWidth = textPaint.measureText(this.label);
         requestLayout();
         invalidate();
+    }
+
+    /** The label as last set. */
+    public String label() {
+        return label;
     }
 
     /** Shrinks the label to fit the button rather than letting a word touch the edge. */

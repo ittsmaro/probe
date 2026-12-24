@@ -77,6 +77,7 @@ public final class RowView extends View {
     }
 
     public void setContent(String label, String value) {
+        setContentDescription((label + ", " + value).trim());
         String nextLabel = label == null ? "" : label;
         String nextValue = value == null ? "" : value;
         if (nextLabel.equals(this.label) && nextValue.equals(this.value)) {

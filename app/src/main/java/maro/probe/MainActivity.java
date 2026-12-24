@@ -393,6 +393,9 @@ public final class MainActivity extends Activity {
     private void probe() {
         String typed = idle.card().field().getText().toString().trim();
         if (typed.isEmpty()) {
+            // A tap that does nothing reads as a dead button: put the caret in the field instead.
+            idle.card().field().requestFocus();
+            showKeyboard();
             return;
         }
         final String candidate = typed.contains("://") ? typed : "https://" + typed;
@@ -420,11 +423,16 @@ public final class MainActivity extends Activity {
         if (worker != null) {
             worker.interrupt();
         }
+        // The keyboard covers the button on a phone, so the first tap after typing only closed it
+        // and looked like nothing happened. Close it here, and show that the work started.
+        hideKeyboard();
         idle.card().inspectButton().setEnabled(false);
+        idle.card().inspectButton().setLabel(strings.get("action.checking"));
         worker = new Thread(() -> {
             final ProbeApi.Outcome outcome = api.probe(candidate, key);
             handler.post(() -> {
                 idle.card().inspectButton().setEnabled(true);
+                idle.card().inspectButton().setLabel(strings.get("action.inspect"));
                 if (outcome.isSuccess()) {
                     showResult(new ReportBuilder(strings).build(candidate, outcome.result));
                 } else {
@@ -433,6 +441,22 @@ public final class MainActivity extends Activity {
             });
         });
         worker.start();
+    }
+
+    private void showKeyboard() {
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) {
+            keyboard.showSoftInput(idle.card().field(), android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideKeyboard() {
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null && idle.card().field().getWindowToken() != null) {
+            keyboard.hideSoftInputFromWindow(idle.card().field().getWindowToken(), 0);
+        }
     }
 
     private String effectiveKey() {

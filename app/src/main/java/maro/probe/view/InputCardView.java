@@ -108,6 +108,7 @@ public final class InputCardView extends LinearLayout {
     public void setStrings(String labelText, String hint, String inspectText, String pasteText) {
         label.setText(labelText);
         field.setHint(hint);
+        field.setContentDescription(hint);
         inspect.setLabel(inspectText);
         paste.setLabel(pasteText);
     }
