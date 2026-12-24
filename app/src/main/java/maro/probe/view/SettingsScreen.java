@@ -1,0 +1,168 @@
+package maro.probe.view;
+
+import android.content.Context;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import maro.probe.core.Prefs;
+import maro.probe.design.Effects;
+import maro.probe.design.Tokens;
+import maro.probe.design.Units;
+import maro.probe.text.Strings;
+
+/** Settings: the language, the key in use, the effect switches and the version, one row each. */
+public final class SettingsScreen extends ScrollView {
+
+    public interface Listener {
+        void onLanguage();
+
+        void onKey();
+
+        void onEffect(int effect);
+
+        void onPreset();
+
+        void onBack();
+    }
+
+    private final HeaderView header;
+    private final LinearLayout column;
+    private final List<RowView> rows = new ArrayList<>();
+    private final List<Integer> effects = new ArrayList<>();
+
+    private Tokens tokens;
+    private Strings strings;
+    private boolean rtl;
+    private Listener listener;
+
+    public SettingsScreen(Context context) {
+        super(context);
+        setVerticalScrollBarEnabled(false);
+        column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        int padding = Units.dpi(context, Tokens.GRID_DP * 2.5f);
+        column.setPadding(padding, 0, padding, padding);
+        addView(column, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        header = new HeaderView(context);
+        header.setOnClickListener(view -> {
+            if (listener != null) {
+                listener.onBack();
+            }
+        });
+        column.addView(header, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        effects.add(Effects.BLUR);
+        effects.add(Effects.TRANSITIONS);
+        effects.add(Effects.PARTICLES);
+        effects.add(Effects.AUTOPLAY);
+    }
+
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
+
+    public void setTokens(Tokens tokens) {
+        this.tokens = tokens;
+        setBackgroundColor(tokens.window);
+        header.setTokens(tokens);
+        for (RowView row : rows) {
+            row.setTokens(tokens);
+        }
+    }
+
+    public void setRtl(boolean rtl) {
+        this.rtl = rtl;
+        setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        header.setRtl(rtl);
+        for (RowView row : rows) {
+            row.setRtl(rtl);
+        }
+    }
+
+    /** Builds the rows once the strings and the stored state are known. */
+    public void bind(Strings strings, Prefs prefs, String version, boolean ownKey) {
+        this.strings = strings;
+        header.setTitle(strings.get("settings.title"));
+        header.setSubtitle(version);
+
+        column.removeViews(1, Math.max(0, column.getChildCount() - 1));
+        rows.clear();
+
+        addRow(strings.get("settings.language"), strings.get("settings.language").isEmpty() ? ""
+                : (prefs.isArabic() ? "العربية" : "English"), () -> {
+            if (listener != null) {
+                listener.onLanguage();
+            }
+        });
+        addRow(strings.get("settings.key"),
+                ownKey ? strings.get("settings.key.user") : strings.get("settings.key.builtin"),
+                () -> {
+                    if (listener != null) {
+                        listener.onKey();
+                    }
+                });
+
+        Effects current = new Effects(prefs.effectsMask());
+        addRow(strings.get("settings.preset"), presetName(current.matchingPreset()), () -> {
+            if (listener != null) {
+                listener.onPreset();
+            }
+        });
+        for (int effect : effects) {
+            addRow(effectName(effect), current.has(effect) ? strings.get("settings.on") : strings.get("settings.off"),
+                    () -> {
+                        if (listener != null) {
+                            listener.onEffect(effect);
+                        }
+                    });
+        }
+        addRow(strings.get("settings.limits.title"), "", null);
+    }
+
+    private void addRow(String label, String value, Runnable action) {
+        RowView row = new RowView(getContext());
+        if (tokens != null) {
+            row.setTokens(tokens);
+        }
+        row.setRtl(rtl);
+        row.setContent(label, value);
+        row.setClickable(action != null);
+        if (action != null) {
+            row.setOnClickListener(view -> action.run());
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        column.addView(row, params);
+        rows.add(row);
+    }
+
+    private String effectName(int effect) {
+        switch (effect) {
+            case Effects.BLUR:
+                return strings.get("settings.effects.blur");
+            case Effects.TRANSITIONS:
+                return strings.get("settings.effects.transitions");
+            case Effects.PARTICLES:
+                return strings.get("settings.effects.particles");
+            default:
+                return strings.get("settings.effects.autoplay");
+        }
+    }
+
+    private String presetName(Effects.Preset preset) {
+        switch (preset) {
+            case FULL:
+                return strings.get("settings.preset.full");
+            case BALANCED:
+                return strings.get("settings.preset.balanced");
+            default:
+                return strings.get("settings.preset.battery");
+        }
+    }
+}

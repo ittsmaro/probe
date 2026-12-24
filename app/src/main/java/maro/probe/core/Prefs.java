@@ -29,6 +29,15 @@ public final class Prefs {
         return "ar".equals(Locale.getDefault().getLanguage());
     }
 
+    /** The effect bitmask the user last chose; every effect on until they say otherwise. */
+    public int effectsMask() {
+        return prefs.getInt("effects", maro.probe.design.Effects.ALL);
+    }
+
+    public void setEffectsMask(int mask) {
+        prefs.edit().putInt("effects", mask).apply();
+    }
+
     public void setArabic(boolean arabic) {
         prefs.edit().putString(KEY_LANGUAGE, arabic ? "ar" : "en").apply();
     }

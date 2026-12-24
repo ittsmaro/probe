@@ -42,6 +42,11 @@ public final class HeaderView extends View {
         invalidate();
     }
 
+    public void setTitle(String title) {
+        this.title = title == null ? "Probe" : title;
+        invalidate();
+    }
+
     public void setSubtitle(String subtitle) {
         this.subtitle = subtitle == null ? "" : subtitle;
         invalidate();
